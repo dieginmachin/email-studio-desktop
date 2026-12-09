@@ -4,7 +4,33 @@ A local app that reads your email briefs (Asana, ClickUp, Monday, or pasted) and
 file, only from designs the brand already approved. You review and approve every one. It runs on your computer, on your
 own Claude plan, and never posts, sends or schedules anything for you.
 
-## Install the latest version
+## Install
+
+**From Claude Code** (like any plugin). Paste this in Claude Code:
+```
+/plugin install email-studio-desktop --marketplace dieginmachin/email-studio-desktop
+```
+Then say *"install Email Studio"*. Claude downloads the latest release from here, opens the installer in its own
+window, and walks you through it. The same words later update it (*"update Email Studio"*) or open it.
+
+On an older Claude Code, add the marketplace first:
+```
+/plugin marketplace add dieginmachin/email-studio-desktop
+/plugin install email-studio-desktop@email-studio-desktop
+```
+
+**One line in Terminal** (Mac, Linux):
+```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/dieginmachin/email-studio-desktop/main/get.sh)"
+```
+**One line in PowerShell** (Windows):
+```
+irm https://raw.githubusercontent.com/dieginmachin/email-studio-desktop/main/get.ps1 | iex
+```
+Both download the latest release into `~/email-studio`, unzip it and start the installer. Nothing is deleted, and
+your studio is kept.
+
+**By hand:**
 
 1. Open **[Releases](../../releases/latest)** and download `Email-Studio-v<version>.zip`.
 2. Unzip it somewhere permanent (for example `~/email-studio`).

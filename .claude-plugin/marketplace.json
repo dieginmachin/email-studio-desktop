@@ -1,0 +1,13 @@
+{
+  "name": "email-studio-desktop",
+  "owner": { "name": "Diego Garza" },
+  "metadata": { "description": "Email Studio: the desktop studio that designs and reviews marketing emails in Figma with Claude. This plugin installs it, updates it and opens it." },
+  "plugins": [
+    {
+      "name": "email-studio-desktop",
+      "source": "./plugins/email-studio-desktop",
+      "description": "Install, update and open Email Studio from Claude. Say \"install Email Studio\": it downloads the latest release from GitHub and runs the installer.",
+      "version": "1.2.2"
+    }
+  ]
+}

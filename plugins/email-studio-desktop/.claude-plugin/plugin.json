@@ -1,0 +1,8 @@
+{
+  "name": "email-studio-desktop",
+  "version": "1.2.2",
+  "description": "Install, update and open Email Studio (the desktop email design studio) from Claude, straight from its GitHub releases.",
+  "author": { "name": "Diego Garza" },
+  "repository": "https://github.com/dieginmachin/email-studio-desktop",
+  "license": "SEE LICENSE IN src/LICENSE.txt"
+}
