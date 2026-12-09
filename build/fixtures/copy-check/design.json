@@ -1,0 +1,29 @@
+{"frame":{"id":"412:88","name":"261204 (FH) Winter Layers Sale","fileKey":"FIGMA_FILE_KEY","w":600,"h":2400},
+ "read_at":"2026-11-11T22:00:00Z",
+ "rows":[
+  {"id":"412:89","index":1,"name":"🚣 Header · logo","skip":true,"x":0,"y":0,"w":100,"h":4,
+   "texts":[{"id":"412:90","chars":"FERNHILL","textCase":"ORIGINAL","x":38,"y":1.2,"w":24,"h":1.6}]},
+  {"id":"412:91","index":2,"name":"🚣 Hero · split","skip":false,"x":0,"y":4,"w":100,"h":30,
+   "texts":[
+    {"id":"412:92","chars":"Layer up for less","textCase":"UPPER","x":8,"y":8,"w":60,"h":4},
+    {"id":"412:93","chars":"30% off every jacket, fleece and base layer. Only three days.","textCase":"ORIGINAL","x":8,"y":13,"w":60,"h":3},
+    {"id":"412:94","chars":"Use code LAYERS30 at checkout.","textCase":"ORIGINAL","x":8,"y":17,"w":50,"h":1.6},
+    {"id":"412:95","chars":"Shop the Winter Sale →","textCase":"ORIGINAL","x":8,"y":20,"w":34,"h":2.4}]},
+  {"id":"412:96","index":3,"name":"🚣 Banner · thin","skip":false,"x":0,"y":34,"w":100,"h":4,
+   "texts":[{"id":"412:97","chars":"Free returns, always","textCase":"UPPER","x":30,"y":35.2,"w":40,"h":1.6}]},
+  {"id":"412:98","index":4,"name":"🚣 Product grid · 2-up","skip":false,"x":0,"y":38,"w":100,"h":34,
+   "texts":[
+    {"id":"412:99","chars":"Built for the cold","textCase":"ORIGINAL","x":20,"y":40,"w":60,"h":3},
+    {"id":"412:100","chars":"Our warmest pieces, tested on Fernhill’s own trails.","textCase":"ORIGINAL","x":15,"y":43.5,"w":70,"h":2},
+    {"id":"412:101","chars":"Ridge Down Jacket","textCase":"ORIGINAL","x":6,"y":62,"w":40,"h":1.6},
+    {"id":"412:102","chars":"$189","textCase":"ORIGINAL","x":6,"y":64,"w":20,"h":1.4},
+    {"id":"412:103","chars":"Summit Fleece","textCase":"ORIGINAL","x":54,"y":62,"w":40,"h":1.6},
+    {"id":"412:104","chars":"$99","textCase":"ORIGINAL","x":54,"y":64,"w":20,"h":1.4},
+    {"id":"412:105","chars":"Shop jackets","textCase":"UPPER","x":36,"y":68,"w":28,"h":2.4}]},
+  {"id":"412:106","index":5,"name":"🚣 Letter · founder","skip":false,"x":0,"y":72,"w":100,"h":18,
+   "texts":[
+    {"id":"412:107","chars":"Every layer we make is built to be worn for a decade.\nThank you for walking with us.","textCase":"ORIGINAL","x":10,"y":75,"w":80,"h":6},
+    {"id":"412:108","chars":"Maya, founder","textCase":"ORIGINAL","x":10,"y":83,"w":40,"h":1.6}]},
+  {"id":"412:109","index":6,"name":"🚣 Footer · 2026","skip":true,"x":0,"y":90,"w":100,"h":10,
+   "texts":[{"id":"412:110","chars":"Fernhill Outfitters · 12 Ridge Rd · Unsubscribe","textCase":"ORIGINAL","x":10,"y":94,"w":80,"h":1.4}]}
+ ]}

@@ -1,0 +1,805 @@
+{
+ "verdict": "BOUNCE",
+ "blocking": 4,
+ "stats": {
+  "MATCH": 6,
+  "PATCHED": 2,
+  "SOURCED": 4,
+  "ALTERED": 1,
+  "NOT_IN_BRIEF": 1,
+  "ACCEPTED": 0,
+  "IGNORED": 2
+ },
+ "brief_stats": {
+  "PRESENT": 8,
+  "PARTIAL": 0,
+  "MISSING": 1,
+  "ALTERED": 1,
+  "REMOVED": 0,
+  "ACCEPTED": 0,
+  "INBOX": 2
+ },
+ "brief": {
+  "source": "examples/copy-bouncer/brief.docx",
+  "source_label": "ClickUp attachment · Winter Layers Copy v2.docx",
+  "method": "textutil",
+  "sha256": "a1a7e68ded934633d3337d367800775c0dc8ab7975ada6e545177907213eb0bf",
+  "extracted_at": "2026-11-12T02:55:34+00:00",
+  "sections": [
+   "TOP",
+   "HERO",
+   "PRODUCT GRID",
+   "FOUNDER NOTE"
+  ]
+ },
+ "design": {
+  "id": "412:88",
+  "name": "261204 (FH) Winter Layers Sale",
+  "fileKey": "FIGMA_FILE_KEY",
+  "w": 600,
+  "h": 2400
+ },
+ "design_read_at": "2026-11-11T22:00:00Z",
+ "image": null,
+ "rows": [
+  {
+   "id": "412:89",
+   "index": 1,
+   "name": "🚣 Header · logo",
+   "images": 0,
+   "skip": true,
+   "x": 0,
+   "y": 0,
+   "w": 100,
+   "h": 4,
+   "sections": [],
+   "status": "IGNORED",
+   "texts": [
+    {
+     "node": "412:90",
+     "x": 38,
+     "y": 1.2,
+     "w": 24,
+     "h": 1.6,
+     "frags": [
+      {
+       "text": "FERNHILL",
+       "status": "IGNORED",
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "notes": [
+        "row not checked (footer, legal, logo or nav)"
+       ],
+       "diff": null
+      }
+     ],
+     "status": "IGNORED"
+    }
+   ]
+  },
+  {
+   "id": "412:91",
+   "index": 2,
+   "name": "🚣 Hero · split",
+   "images": 0,
+   "skip": false,
+   "x": 0,
+   "y": 4,
+   "w": 100,
+   "h": 30,
+   "sections": [
+    "HERO"
+   ],
+   "status": "ALTERED",
+   "texts": [
+    {
+     "node": "412:92",
+     "x": 8,
+     "y": 8,
+     "w": 60,
+     "h": 4,
+     "frags": [
+      {
+       "text": "Layer up for less",
+       "status": "MATCH",
+       "units": [
+        "B4"
+       ],
+       "sections": [
+        "HERO"
+       ],
+       "patches": [],
+       "notes": [
+        "displayed as upper case in Figma"
+       ],
+       "diff": null
+      }
+     ],
+     "status": "MATCH"
+    },
+    {
+     "node": "412:93",
+     "x": 8,
+     "y": 13,
+     "w": 60,
+     "h": 3,
+     "frags": [
+      {
+       "text": "30% off every jacket, fleece and base layer. Only three days.",
+       "status": "ALTERED",
+       "notes": [],
+       "ratio": 0.9,
+       "units": [
+        "B5"
+       ],
+       "sections": [
+        "HERO"
+       ],
+       "patches": [],
+       "diff": [
+        {
+         "op": "equal",
+         "brief": "30% off every jacket, fleece and base layer.",
+         "design": "30% off every jacket, fleece and base layer."
+        },
+        {
+         "op": "insert",
+         "brief": "",
+         "design": "Only"
+        },
+        {
+         "op": "equal",
+         "brief": "Three",
+         "design": "three"
+        },
+        {
+         "op": "insert",
+         "brief": "",
+         "design": "days."
+        }
+       ]
+      }
+     ],
+     "status": "ALTERED"
+    },
+    {
+     "node": "412:94",
+     "x": 8,
+     "y": 17,
+     "w": 50,
+     "h": 1.6,
+     "frags": [
+      {
+       "text": "Use code LAYERS30 at checkout.",
+       "status": "PATCHED",
+       "units": [
+        "P2"
+       ],
+       "sections": [
+        "HERO"
+       ],
+       "patches": [
+        "P2"
+       ],
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "PATCHED"
+    },
+    {
+     "node": "412:95",
+     "x": 8,
+     "y": 20,
+     "w": 34,
+     "h": 2.4,
+     "frags": [
+      {
+       "text": "Shop the Winter Sale →",
+       "status": "PATCHED",
+       "units": [
+        "B6"
+       ],
+       "sections": [
+        "HERO"
+       ],
+       "patches": [
+        "P1"
+       ],
+       "notes": [
+        "decoration ignored (bullet or arrow)"
+       ],
+       "diff": null
+      }
+     ],
+     "status": "PATCHED"
+    }
+   ]
+  },
+  {
+   "id": "412:96",
+   "index": 3,
+   "name": "🚣 Banner · thin",
+   "images": 0,
+   "skip": false,
+   "x": 0,
+   "y": 34,
+   "w": 100,
+   "h": 4,
+   "sections": [],
+   "status": "NOT_IN_BRIEF",
+   "texts": [
+    {
+     "node": "412:97",
+     "x": 30,
+     "y": 35.2,
+     "w": 40,
+     "h": 1.6,
+     "frags": [
+      {
+       "text": "Free returns, always",
+       "status": "NOT_IN_BRIEF",
+       "notes": [
+        "displayed as upper case in Figma"
+       ],
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "diff": null,
+       "closest": null,
+       "ratio": 0.5
+      }
+     ],
+     "status": "NOT_IN_BRIEF"
+    }
+   ]
+  },
+  {
+   "id": "412:98",
+   "index": 4,
+   "name": "🚣 Product grid · 2-up",
+   "images": 0,
+   "skip": false,
+   "x": 0,
+   "y": 38,
+   "w": 100,
+   "h": 34,
+   "sections": [
+    "PRODUCT GRID"
+   ],
+   "status": "SOURCED",
+   "texts": [
+    {
+     "node": "412:99",
+     "x": 20,
+     "y": 40,
+     "w": 60,
+     "h": 3,
+     "frags": [
+      {
+       "text": "Built for the cold",
+       "status": "MATCH",
+       "units": [
+        "B8"
+       ],
+       "sections": [
+        "PRODUCT GRID"
+       ],
+       "patches": [],
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "MATCH"
+    },
+    {
+     "node": "412:100",
+     "x": 15,
+     "y": 43.5,
+     "w": 70,
+     "h": 2,
+     "frags": [
+      {
+       "text": "Our warmest pieces, tested on Fernhill’s own trails.",
+       "status": "MATCH",
+       "units": [
+        "B9"
+       ],
+       "sections": [
+        "PRODUCT GRID"
+       ],
+       "patches": [],
+       "notes": [
+        "quotes or dashes differ (typographic only)"
+       ],
+       "diff": null
+      }
+     ],
+     "status": "MATCH"
+    },
+    {
+     "node": "412:101",
+     "x": 6,
+     "y": 62,
+     "w": 40,
+     "h": 1.6,
+     "frags": [
+      {
+       "text": "Ridge Down Jacket",
+       "status": "SOURCED",
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "source": "Product page /products/ridge-down-jacket",
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "SOURCED"
+    },
+    {
+     "node": "412:102",
+     "x": 6,
+     "y": 64,
+     "w": 20,
+     "h": 1.4,
+     "frags": [
+      {
+       "text": "$189",
+       "status": "SOURCED",
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "source": "Product page /products/ridge-down-jacket",
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "SOURCED"
+    },
+    {
+     "node": "412:103",
+     "x": 54,
+     "y": 62,
+     "w": 40,
+     "h": 1.6,
+     "frags": [
+      {
+       "text": "Summit Fleece",
+       "status": "SOURCED",
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "source": "Product page /products/summit-fleece",
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "SOURCED"
+    },
+    {
+     "node": "412:104",
+     "x": 54,
+     "y": 64,
+     "w": 20,
+     "h": 1.4,
+     "frags": [
+      {
+       "text": "$99",
+       "status": "SOURCED",
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "source": "Product page /products/summit-fleece",
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "SOURCED"
+    },
+    {
+     "node": "412:105",
+     "x": 36,
+     "y": 68,
+     "w": 28,
+     "h": 2.4,
+     "frags": [
+      {
+       "text": "Shop jackets",
+       "status": "MATCH",
+       "units": [
+        "B10"
+       ],
+       "sections": [
+        "PRODUCT GRID"
+       ],
+       "patches": [],
+       "notes": [
+        "displayed as upper case in Figma"
+       ],
+       "diff": null
+      }
+     ],
+     "status": "MATCH"
+    }
+   ]
+  },
+  {
+   "id": "412:106",
+   "index": 5,
+   "name": "🚣 Letter · founder",
+   "images": 0,
+   "skip": false,
+   "x": 0,
+   "y": 72,
+   "w": 100,
+   "h": 18,
+   "sections": [
+    "FOUNDER NOTE"
+   ],
+   "status": "MATCH",
+   "texts": [
+    {
+     "node": "412:107",
+     "x": 10,
+     "y": 75,
+     "w": 80,
+     "h": 6,
+     "frags": [
+      {
+       "text": "Every layer we make is built to be worn for a decade.\nThank you for walking with us.",
+       "status": "MATCH",
+       "units": [
+        "B12"
+       ],
+       "sections": [
+        "FOUNDER NOTE"
+       ],
+       "patches": [],
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "MATCH"
+    },
+    {
+     "node": "412:108",
+     "x": 10,
+     "y": 83,
+     "w": 40,
+     "h": 1.6,
+     "frags": [
+      {
+       "text": "Maya, founder",
+       "status": "MATCH",
+       "units": [
+        "B13"
+       ],
+       "sections": [
+        "FOUNDER NOTE"
+       ],
+       "patches": [],
+       "notes": [],
+       "diff": null
+      }
+     ],
+     "status": "MATCH"
+    }
+   ]
+  },
+  {
+   "id": "412:109",
+   "index": 6,
+   "name": "🚣 Footer · 2026",
+   "images": 0,
+   "skip": true,
+   "x": 0,
+   "y": 90,
+   "w": 100,
+   "h": 10,
+   "sections": [],
+   "status": "IGNORED",
+   "texts": [
+    {
+     "node": "412:110",
+     "x": 10,
+     "y": 94,
+     "w": 80,
+     "h": 1.4,
+     "frags": [
+      {
+       "text": "Fernhill Outfitters · 12 Ridge Rd · Unsubscribe",
+       "status": "IGNORED",
+       "units": [],
+       "sections": [],
+       "patches": [],
+       "notes": [
+        "row not checked (footer, legal, logo or nav)"
+       ],
+       "diff": null
+      }
+     ],
+     "status": "IGNORED"
+    }
+   ]
+  }
+ ],
+ "brief_lines": [
+  {
+   "id": "B2",
+   "section": "TOP",
+   "label": "Subject Line",
+   "text": "Your winter layers, 30% off",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "INBOX",
+   "missing": "",
+   "src_line": 2,
+   "page": null
+  },
+  {
+   "id": "B3",
+   "section": "TOP",
+   "label": "Preview Text",
+   "text": "Three days only. Jackets, fleeces and base layers.",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "INBOX",
+   "missing": "",
+   "src_line": 3,
+   "page": null
+  },
+  {
+   "id": "B4",
+   "section": "HERO",
+   "label": "Headline",
+   "text": "Layer up for less",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 5,
+   "page": null
+  },
+  {
+   "id": "B5",
+   "section": "HERO",
+   "label": "Subheadline",
+   "text": "30% off every jacket, fleece and base layer. Three days only.",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "ALTERED",
+   "missing": "days only.",
+   "src_line": 6,
+   "page": null
+  },
+  {
+   "id": "P2",
+   "section": "HERO",
+   "label": "Promo line",
+   "text": "Use code LAYERS30 at checkout.",
+   "effective": null,
+   "patched_by": [
+    "P2"
+   ],
+   "added_by": "P2",
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": null,
+   "page": null
+  },
+  {
+   "id": "B6",
+   "section": "HERO",
+   "label": "CTA",
+   "text": "Shop the sale",
+   "effective": "Shop the Winter Sale",
+   "patched_by": [
+    "P1"
+   ],
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 7,
+   "page": null
+  },
+  {
+   "id": "B8",
+   "section": "PRODUCT GRID",
+   "label": "Headline",
+   "text": "Built for the cold",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 10,
+   "page": null
+  },
+  {
+   "id": "B9",
+   "section": "PRODUCT GRID",
+   "label": "Text",
+   "text": "Our warmest pieces, tested on Fernhill's own trails.",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 11,
+   "page": null
+  },
+  {
+   "id": "B10",
+   "section": "PRODUCT GRID",
+   "label": "CTA",
+   "text": "Shop jackets",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 12,
+   "page": null
+  },
+  {
+   "id": "B12",
+   "section": "FOUNDER NOTE",
+   "label": "Text",
+   "text": "Every layer we make is built to be worn for a decade. Thank you for walking with us.",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 15,
+   "page": null
+  },
+  {
+   "id": "B13",
+   "section": "FOUNDER NOTE",
+   "label": "Signature",
+   "text": "Maya, founder",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "PRESENT",
+   "missing": "",
+   "src_line": 16,
+   "page": null
+  },
+  {
+   "id": "B14",
+   "section": "FOUNDER NOTE",
+   "label": "PS",
+   "text": "Free shipping on orders over $75.",
+   "effective": null,
+   "patched_by": null,
+   "added_by": null,
+   "removed_by": null,
+   "status": "MISSING",
+   "missing": "Free shipping on orders over $75.",
+   "src_line": 17,
+   "page": null
+  }
+ ],
+ "brief_notes": [
+  {
+   "id": "B1",
+   "section": "TOP",
+   "label": "doc header",
+   "text": "Fernhill Outfitters · Winter Layers Sale · Copy v2",
+   "verified": null,
+   "why": null
+  },
+  {
+   "id": "B7",
+   "section": "HERO",
+   "label": "Design Instructions",
+   "text": "Use last year's 251204 (FH) Winter Sale hero, model on the trail photo.",
+   "verified": null,
+   "why": null
+  },
+  {
+   "id": "B11",
+   "section": "PRODUCT GRID",
+   "label": "Link",
+   "text": "https://fernhill.example/collections/jackets",
+   "verified": null,
+   "why": null
+  }
+ ],
+ "patches": [
+  {
+   "id": "P1",
+   "kind": "replace",
+   "target": "B6",
+   "from": "Shop the sale",
+   "to": "Shop the Winter Sale",
+   "source": "ClickUp comment",
+   "author": "Brand manager",
+   "at": "2026-11-10T15:12:00Z",
+   "quote": "Can we make the hero button say Shop the Winter Sale instead?",
+   "url": "https://app.clickup.com/t/SAMPLE",
+   "_unit": "B6"
+  },
+  {
+   "id": "P2",
+   "kind": "add",
+   "section": "HERO",
+   "after": "B5",
+   "label": "Promo line",
+   "to": "Use code LAYERS30 at checkout.",
+   "source": "Email",
+   "author": "Brand manager",
+   "at": "2026-11-10T18:40:00Z",
+   "quote": "Forgot to add: under the subheadline put 'Use code LAYERS30 at checkout.'",
+   "_unit": "P2"
+  },
+  {
+   "id": "P3",
+   "kind": "note",
+   "text": "Hero headline bigger than last year's",
+   "verified": null,
+   "source": "Slack #fernhill-client",
+   "author": "Brand manager",
+   "at": "2026-11-11T09:05:00Z",
+   "quote": "Love the direction, just make the headline feel bigger than last year's version"
+  }
+ ],
+ "patch_log": [
+  {
+   "id": "P1",
+   "applied": true,
+   "unit": "B6"
+  },
+  {
+   "id": "P2",
+   "applied": true,
+   "unit": "P2"
+  }
+ ],
+ "sources": [
+  {
+   "label": "Product page /products/ridge-down-jacket",
+   "texts": [
+    "Ridge Down Jacket",
+    "$189"
+   ]
+  },
+  {
+   "label": "Product page /products/summit-fleece",
+   "texts": [
+    "Summit Fleece",
+    "$99"
+   ]
+  }
+ ],
+ "order_warnings": [],
+ "meta": {
+  "task": "https://app.clickup.com/t/SAMPLE",
+  "brand": "fernhill",
+  "checked_channels": [
+   "ClickUp task comments",
+   "Slack #fernhill-client",
+   "Email thread 'Winter Layers'",
+   "Figma comments"
+  ]
+ }
+}

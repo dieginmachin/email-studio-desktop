@@ -1,0 +1,65 @@
+# Email Studio: developer notes (not part of the download)
+
+For Diego and the Emaily team. The buyer gets `dist/Email-Studio-v<version>.zip`, which is built from `src/` by
+`node build/package.mjs`. Nothing else in this folder ships.
+
+## This repository is public
+`github.com/dieginmachin/email-studio-desktop` is public and starts at v1.2.1 with a clean history. The earlier history
+(v1.0–v1.2.0 development) stays in the private `email-studio-app` repository and must never be pushed here: it holds
+client titles and IDs in old test files. In a local checkout the public remote is called `public` and only the
+`public-main` branch goes to it. `node build/package.mjs` now checks every tracked file against the private terms and
+refuses tracked pictures outside the app's icons.
+
+## Private vs. product
+
+| Private (Emaily only) | Product (every buyer) |
+|---|---|
+| Client brands, Figma file keys, Asana/ClickUp IDs, client emails and images, REVISIONS from client work, the hub artifact, funnel copy | The method (constitution + skills), the tools, the local app, installers, the guide |
+| Lives in Emaily's own `studio/` (created by the installer like any buyer's) and in the old `email-studio` repo | Lives in `src/` |
+
+`build/package.mjs` refuses to build if any term in `build/private-terms.txt` appears in `src/` (that file is
+git-ignored and stays on Emaily machines). It also refuses anything that looks like a token (Asana `1/…`, `2/…`,
+ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
+
+## Architecture (one line each)
+
+- `install.sh` / `install.ps1`: Node 22 (pinned, checked with SHASUMS256) into `.runtime/` if the computer has no
+  Node ≥ 20; Claude Code with Anthropic's official installer; buyer signs in; Figma MCP added at user scope and
+  authenticated with `claude mcp login figma`; creates `studio/`; writes the Start launcher; opens the app.
+- `app/server/server.mjs`: plain Node HTTP on 127.0.0.1:4545 (next free port), JSON API, SSE `/api/events`, static GUI.
+  Mutating requests need the `x-studio: 1` header (blocks cross-site form posts).
+- `lib/claude.mjs`: every AI step is one `claude -p --output-format stream-json` run inside `studio/`, prompt on stdin,
+  narrow `--tools`, explicit `--allowedTools`, deny-list, `--json-schema` for the answer, `--max-budget-usd`,
+  `--strict-mcp-config --mcp-config studio/mcp.json` (Figma only, and only for jobs that need it). Verified
+  2026-11-09: the OAuth token from the user-scope `figma` server is reused when the config has the same name + URL.
+- `lib/pipeline.mjs`: one job at a time. Jobs: `learn` (library digest + rules sweep), `plan` (week plan), `build`
+  (one email), `remix` (new version from notes), `review` (the copy check: `tools/comments.mjs` reads every client
+  comment, `tools/copy.mjs` reads the frame's texts, the reviewer extracts the brief literally and writes patches from
+  the comments, then `copy.mjs bounce` scores it; queued after every build/remix when `autoReview` is on), `approve`
+  (move to ✅ Approved in Figma), `ping` (health check).
+- `tools/copy.mjs` is a line-for-line port of the plugin's Copy Bouncer (`bounce.py`, `extract.py`): the self-test runs
+  both on `build/fixtures/copy-check/` and requires the same verdict and the same status for every line. Change one,
+  change the other, regenerate the fixture's report.json with the Python version. Since v1.1.2 the Node version also
+  skips footers by content and reads form questions / link lines as notes; the plugin's bounce.py doesn't yet.
+- `lib/board.mjs` + `studio/tools/pm.mjs`: Asana/ClickUp REST with the buyer's personal token. 0 tokens of AI. The
+  scheduler syncs boards every N minutes and only calls Claude when there's work.
+- `studio/tools/`: deterministic helpers the agents call (`pm`, `products`, `figma`, `preflight`, `board`). Agents
+  never see tokens: they're read from `studio/secrets/` by the tools, and agents are denied `Read(./secrets/**)`.
+- Agents can't post to the PM tool: `pm.mjs` has no write commands, by design. The one write path is
+  `app/server/lib/pmwrite.mjs` (comment + status), reached only from the person's "Send to designer" click.
+
+- `lib/refs.mjs` + `gui/refs.js`: the References board. `studio/references/index.json` holds sources, items and
+  presentations; brand libraries are read live from `brands/<slug>/library.json`, never copied. Sources: `library`
+  (live), `figma` (`tools/scan.mjs` + previews), `klaviyo` (`tools/klaviyo.mjs`, read-only REST, HTML saved and served
+  sandboxed from `/refs/file/`), `shots` / `public` / `private` (pictures the person added). The scheduler tick calls
+  `syncRefs()`, plain code. Jobs: `reftag` (Claude tags new pictures; a person's tags are never overwritten), `present`
+  (words for a deck, Figma only when asked), `refdossier` (a dossier frame in Figma). A remix is `remixPlan()` →
+  `quickDesign()`: a normal brief with `pick` (the Figma frame among the picked) and notes.
+- Stand-ins for tests and the demo: `build/mock-klaviyo.mjs` (`EMAIL_STUDIO_KLAVIYO_API`), next to the Asana and Slack
+  ones. The real Klaviyo API has not been exercised from this repo: test with a real read-only key before a release.
+
+## Release checklist
+
+1. Bump `src/Email-Studio-App/app/VERSION` and `CHANGELOG.txt`.
+2. `node build/package.mjs` (runs the leak check and the self-tests, writes `dist/`).
+3. The real-machine checklist in `build/TESTING.md` (Mac with a real brand, Windows, Linux).

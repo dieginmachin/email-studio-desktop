@@ -1,0 +1,19 @@
+# built ZIPs: attached to GitHub releases, never committed
+dist/
+# Emaily-only list of client terms for the leak check
+build/private-terms.txt
+# a buyer's own studio, runtime and logs (never in the source)
+studio/
+**/studio/
+.runtime/
+node_modules/
+secrets/
+*.log
+*.tmp-*
+.DS_Store
+build/.demo-studio/
+# mock-ups, landing drafts and hand-over kits: they can show client work, so they stay off GitHub
+batch-screens/
+landing/
+*-kit/
+.claude/

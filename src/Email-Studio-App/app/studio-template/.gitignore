@@ -1,0 +1,4 @@
+secrets/
+logs/
+**/thumbs/
+*.tmp-*

@@ -1,0 +1,142 @@
+{
+ "source": "examples/copy-bouncer/brief.docx",
+ "source_label": "ClickUp attachment · Winter Layers Copy v2.docx",
+ "method": "textutil",
+ "sha256": "a1a7e68ded934633d3337d367800775c0dc8ab7975ada6e545177907213eb0bf",
+ "extracted_at": "2026-11-12T02:55:34+00:00",
+ "sections": [
+  "TOP",
+  "HERO",
+  "PRODUCT GRID",
+  "FOUNDER NOTE"
+ ],
+ "units": [
+  {
+   "id": "B1",
+   "section": "TOP",
+   "label": "doc header",
+   "kind": "note",
+   "text": "Fernhill Outfitters · Winter Layers Sale · Copy v2",
+   "src_line": 1,
+   "page": null
+  },
+  {
+   "id": "B2",
+   "section": "TOP",
+   "label": "Subject Line",
+   "kind": "copy",
+   "text": "Your winter layers, 30% off",
+   "src_line": 2,
+   "page": null
+  },
+  {
+   "id": "B3",
+   "section": "TOP",
+   "label": "Preview Text",
+   "kind": "copy",
+   "text": "Three days only. Jackets, fleeces and base layers.",
+   "src_line": 3,
+   "page": null
+  },
+  {
+   "id": "B4",
+   "section": "HERO",
+   "label": "Headline",
+   "kind": "copy",
+   "text": "Layer up for less",
+   "src_line": 5,
+   "page": null
+  },
+  {
+   "id": "B5",
+   "section": "HERO",
+   "label": "Subheadline",
+   "kind": "copy",
+   "text": "30% off every jacket, fleece and base layer. Three days only.",
+   "src_line": 6,
+   "page": null
+  },
+  {
+   "id": "B6",
+   "section": "HERO",
+   "label": "CTA",
+   "kind": "copy",
+   "text": "Shop the sale",
+   "src_line": 7,
+   "page": null
+  },
+  {
+   "id": "B7",
+   "section": "HERO",
+   "label": "Design Instructions",
+   "kind": "note",
+   "text": "Use last year's 251204 (FH) Winter Sale hero, model on the trail photo.",
+   "src_line": 8,
+   "page": null
+  },
+  {
+   "id": "B8",
+   "section": "PRODUCT GRID",
+   "label": "Headline",
+   "kind": "copy",
+   "text": "Built for the cold",
+   "src_line": 10,
+   "page": null
+  },
+  {
+   "id": "B9",
+   "section": "PRODUCT GRID",
+   "label": "Text",
+   "kind": "copy",
+   "text": "Our warmest pieces, tested on Fernhill's own trails.",
+   "src_line": 11,
+   "page": null
+  },
+  {
+   "id": "B10",
+   "section": "PRODUCT GRID",
+   "label": "CTA",
+   "kind": "copy",
+   "text": "Shop jackets",
+   "src_line": 12,
+   "page": null
+  },
+  {
+   "id": "B11",
+   "section": "PRODUCT GRID",
+   "label": "Link",
+   "kind": "note",
+   "text": "https://fernhill.example/collections/jackets",
+   "src_line": 13,
+   "page": null
+  },
+  {
+   "id": "B12",
+   "section": "FOUNDER NOTE",
+   "label": "Text",
+   "kind": "copy",
+   "text": "Every layer we make is built to be worn for a decade. Thank you for walking with us.",
+   "src_line": 15,
+   "page": null
+  },
+  {
+   "id": "B13",
+   "section": "FOUNDER NOTE",
+   "label": "Signature",
+   "kind": "copy",
+   "text": "Maya, founder",
+   "src_line": 16,
+   "page": null
+  },
+  {
+   "id": "B14",
+   "section": "FOUNDER NOTE",
+   "label": "PS",
+   "kind": "copy",
+   "text": "Free shipping on orders over $75.",
+   "src_line": 17,
+   "page": null
+  }
+ ],
+ "note": "Literal extraction. text is verbatim from the source (markdown syntax removed only). Never edit this file by hand: client changes go in patches.json."
+}

@@ -1,0 +1,10 @@
+{"meta":{"task":"https://app.clickup.com/t/SAMPLE","brand":"fernhill","checked_channels":["ClickUp task comments","Slack #fernhill-client","Email thread 'Winter Layers'","Figma comments"]},
+ "patches":[
+  {"id":"P1","kind":"replace","target":"B6","from":"Shop the sale","to":"Shop the Winter Sale","source":"ClickUp comment","author":"Brand manager","at":"2026-11-10T15:12:00Z","quote":"Can we make the hero button say Shop the Winter Sale instead?","url":"https://app.clickup.com/t/SAMPLE"},
+  {"id":"P2","kind":"add","section":"HERO","after":"B5","label":"Promo line","to":"Use code LAYERS30 at checkout.","source":"Email","author":"Brand manager","at":"2026-11-10T18:40:00Z","quote":"Forgot to add: under the subheadline put 'Use code LAYERS30 at checkout.'"},
+  {"id":"P3","kind":"note","text":"Hero headline bigger than last year's","verified":null,"source":"Slack #fernhill-client","author":"Brand manager","at":"2026-11-11T09:05:00Z","quote":"Love the direction, just make the headline feel bigger than last year's version"}
+ ],
+ "sources":[
+  {"label":"Product page /products/ridge-down-jacket","texts":["Ridge Down Jacket","$189"]},
+  {"label":"Product page /products/summit-fleece","texts":["Summit Fleece","$99"]}
+ ]}

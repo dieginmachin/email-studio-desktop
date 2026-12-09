@@ -1,0 +1,46 @@
+EMAIL STUDIO, v1.x
+Licence for one seat
+
+© 2026 Emaily. All rights reserved.
+
+This licence covers the files of "Email Studio": the app (installers, the local app, the studio template with its
+constitution, skills and tools), the guide (HTML and Markdown), START-HERE and every 1.x update, together called
+"the Product".
+
+The Product's source and downloads are published at https://github.com/dieginmachin/email-studio-desktop so that
+people with a seat can install it, read what it does and update it. Being able to read or download it there is not a
+licence to use it: running the Product needs a seat under the terms below.
+
+1. WHO MAY USE IT
+   The person or company that bought it, or that Emaily gave a trial or a seat to in writing, for one seat: one person
+   running one studio. You may use it for your own
+   brands and for client work you do yourself, including paid client work.
+
+2. WHAT YOU MAY DO
+   - Install and run the Product on your own computers.
+   - Change your own studio: its rule books, settings, rulings and brand files.
+   - Keep copies of the guide.
+   Everything you make with it (your emails, your brands' rule books and libraries, your plans) is yours.
+
+3. WHAT YOU MAY NOT DO
+   - Resell, sublicense, rent or give away the Product or any part of it. (Sending someone the link to the official
+     page above is fine; it does not give them a seat.)
+   - Re-upload or redistribute its files anywhere else (websites, file sharing, course platforms, communities, chat
+     groups, AI training datasets), or publish a changed copy.
+   - Publish its constitution, skills, prompts, code or guide as your own product, template pack or course, in whole
+     or in substantial part.
+   A team that wants several people to run their own studios needs one licence per seat.
+
+4. THIRD-PARTY SOFTWARE
+   The installer downloads Node.js (MIT), Claude Code (Anthropic's terms) and connects Figma's MCP server (Figma's
+   terms) from their official sources. Your use of Claude, Figma, Asana, ClickUp and your email plugin is under their
+   own terms and plans.
+
+5. NO WARRANTY
+   The Product is provided "as is". You review and approve every email it builds, and you are responsible for what
+   you send to your clients and their subscribers.
+
+6. REFUNDS AND SUPPORT
+   Questions, a broken download or a licence for more seats: {{SUPPORT}}
+
+If you break these terms, this licence ends automatically.

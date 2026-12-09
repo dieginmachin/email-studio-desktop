@@ -1,0 +1,34 @@
+{
+  "slug": "",
+  "name": "",
+  "code": "",
+  "website": "",
+  "pm": {
+    "tool": "",
+    "asana": { "workspaceGid": "", "projectGid": "", "projectName": "" },
+    "clickup": { "teamId": "", "listId": "", "listName": "" },
+    "monday": { "boardId": "", "boardName": "", "workspaceName": "" },
+    "statusField": "",
+    "ready": [],
+    "edits": [],
+    "designed": [],
+    "approved": [],
+    "shipped": [],
+    "nameFilter": ""
+  },
+  "figma": {
+    "fileKey": "",
+    "fileUrl": "",
+    "fileName": "",
+    "brandPageId": "",
+    "studioPageId": "",
+    "sections": { "review": "", "approved": "", "superseded": "" },
+    "referenceFiles": [],
+    "clientFiles": []
+  },
+  "frame": { "width": 600, "naming": "YYMMDD (CODE) Title" },
+  "fonts": { "allowed": [], "fallbacks": {} },
+  "images": { "ai": true, "model": "", "maxPerEmail": 2 },
+  "copy": { "allowedLabels": [] },
+  "createdAt": ""
+}

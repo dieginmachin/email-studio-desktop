@@ -1,0 +1,17 @@
+Fernhill Outfitters · Winter Layers Sale · Copy v2
+Subject Line: Your winter layers, 30% off
+Preview Text: Three days only. Jackets, fleeces and base layers.
+--- HERO ---
+Headline: Layer up for less
+Subheadline: 30% off every jacket, fleece and base layer. Three days only.
+CTA: Shop the sale
+Design Instructions: Use last year's 251204 (FH) Winter Sale hero, model on the trail photo.
+--- PRODUCT GRID ---
+Headline: Built for the cold
+Text: Our warmest pieces, tested on Fernhill's own trails.
+CTA: Shop jackets
+Link: https://fernhill.example/collections/jackets
+--- FOUNDER NOTE ---
+Text: Every layer we make is built to be worn for a decade. Thank you for walking with us.
+Signature: Maya, founder
+PS: Free shipping on orders over $75.

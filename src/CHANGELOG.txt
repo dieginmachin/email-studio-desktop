@@ -1,0 +1,305 @@
+EMAIL STUDIO: CHANGELOG
+Free updates for every 1.x buyer. Your studio (brands, rule books, libraries, emails, settings) is kept when you update.
+
+v1.2.1 ({{DATE}}): Klaviyo in the setup, and a public home on GitHub
+- The setup has a Klaviyo step (optional): paste a read-only key and your templates are in References when you finish.
+  It also shows how to add Klaviyo's own connector for Claude, if you want to ask Claude about your account.
+- Do the setup again any time: Settings → Setup → Run setup again. Nothing is lost and every step can be skipped.
+- Email Studio now lives at github.com/dieginmachin/email-studio-desktop: the latest version and every older one are
+  under Releases. The licence says what that means (reading the source there is not a seat).
+
+v1.2.0 (2026-12-09): References, Klaviyo, Batches, and every email starts from your own designs
+- References (new page): one board of every design the studio can work from. Your brands' approved emails, other Figma
+  files, Klaviyo templates, saved screenshots, and the public or private libraries you browse. Each one is marked
+  Build from it, Lends its structure, Inspiration or Waiting on the client, and the top of the page says in plain words
+  what that lets you make: which kinds of email you own a design for, which are borrowed, which have none.
+- Sources are checked again by themselves (Figma files and Klaviyo, on every automation check). Drop or paste pictures
+  to add them; "Read new references" has Claude tag them by kind and layout pattern. Your own tags always win.
+- Remix: pick one or more references, tick the patterns you want, say the rest in your words. It becomes a brief for
+  one of your brands and builds like any other email, from that brand's own approved parts.
+- Presentations: turn picked references into a deck (cover, one slide per design with three points, summary). In the
+  app first, then in Figma on request, optionally following the layout of a deck you already made.
+- Dossiers: every reference has one in the app (what it is, what you can and can't do with it, what was built from it).
+  Figma frames can get theirs drawn in Figma.
+- Klaviyo (read-only): paste a read-only private key in Settings → Connections. The studio reads templates, flows and
+  campaigns, and never writes, sends or schedules. Guide chapter 12 also covers Klaviyo's own connector for Claude.
+- Batches: pick the ready emails on a board (any mix of brands) and the studio builds them one after another on your own
+  Claude plan. A Batches page shows the whole batch at a glance (one segment per email), what is being built right now in
+  plain words, what waits on you, and how long is left. A thin strip on every page says a batch is running.
+- Usage-aware: when Claude's usage limit is reached, the batch saves its place, pauses until the window resets and carries
+  on by itself. Pause, resume or stop it any time. "Overnight" batches only run 22:00–07:00 so your daytime Claude stays
+  free. "Sonnet builds" fits 2–3× more emails in a usage window.
+- The layout matcher runs before every build, by code (no AI, no usage): it picks the closest design from every brand in
+  your studio (same kind of email, product count, language, layouts not used lately) and the build starts from it. A
+  layout from another brand lends only its structure; colours, fonts, logo, photos and copy always come from the email's
+  own brand. The card's Design tab shows the top 3 with their reasons; you can still pick another.
+- A brand whose library was never learned is indexed from its Figma pages by code the first time it builds.
+- Prospects: a client that sends emails for many brands (an agency pitching prospects) gets a brand card per prospect,
+  read from the prospect's website in seconds (logo, colours, fonts, description), reused by every email for it. Turn it
+  on with "prospects": true in the client's brand.json.
+- Activity now lives inside Batches ("Everything that ran"): one place for what runs.
+- Feel: buttons answer the press, panels and toasts open on a faster curve, all of it off with reduced motion.
+
+v1.1.14 ({{DATE}}): Briefs that name products without links no longer get stuck
+- A brief that names its products but has no links to them ("no products or template named") is no longer blocked.
+  It now shows "products not linked yet" as a warning, and the brief can be designed.
+- Fit to the studio brief looks up products named without a link on the brand's own store (Shopify) and adds their
+  links. It only adds a link when the product's name clearly matches; otherwise the warning stays.
+- Build anyway (Brief tab): build a brief the studio flagged, or one whose board status isn't ready yet. The flags stay
+  as warnings and the copy check still runs. Undo any time before the first version.
+- A brief added by link or text is only held back when it has no subject line. A missing preview, send date, product
+  links or template are warnings.
+- Clearer Brief tab: it says when products are named but not linked, and what to do about it.
+
+v1.1.13 ({{DATE}}): Briefs from anywhere, one brief format, Fit to the studio brief
+- ＋ Add briefs (top of the Studio and next to each brand): paste a board link (connects it), one task's link, a Google /
+  ClickUp / Monday doc, or the brief's text. Briefs added this way show up like any other and are read again on every sync.
+- A brand no longer needs a board: skip it in setup, or tick "No board for this brand yet", and bring briefs in by link or text.
+- The studio brief (Add briefs → See the studio brief, and Studio-Brief-Template.md in this folder): the one format the
+  studio reads perfectly, built from real client briefs. Give it to clients as their brief template.
+- The brief vault (Add briefs → Brief vault, and Brief-Vault/ in this folder): a studio brief for every kind of email
+  found in real client work (sales, launches, content, seasonal, trust, messages, flows, B2B), each with when to use it,
+  copy angles with example lines, the blocks that work, and a brief ready to copy. "Copy as a prompt for your AI" hands
+  the angles and the brief to a client's own AI or copywriter.
+- Fit to the studio brief: one short AI run matches any brief to the closest vault template and lays it out in that
+  format, copy word for word, and lists what's missing plus the questions to ask the client. A whole plan (a campaign calendar, a strategy doc) is split into one brief per email. The client's
+  original stays the source of truth for the copy check; an edited original is flagged to fit again. Undo any time.
+- The brief reader understands far more briefs as they are: subject and preview labels with a language or A/B tag
+  (SL EN, Subject A), Dutch, Danish, German and French labels, a label on its own line, bold markers, day/month dates
+  (23/11), Dutch and Spanish month names, the send date in the doc's name ("Brand - 23/11 - Topic"), tables with a
+  column per language, merge tags inside tables, CTA links and [link TBD] placeholders. WhatsApp and SMS briefs no
+  longer ask for a subject; flows no longer ask for a send date; a brief with its own send date no longer needs a due date.
+- Mac install: the guide now shows the Open Anyway steps (Privacy & Security) instead of right-click → Open.
+
+v1.1.12 ({{DATE}}): The creative director's rules, dossiers with the copy brief, everything on one page
+- Design rules learned from real client runs (build/design-rules.md), followed by every build and remix and checked
+  by preflight: one visual concept per email, remixed from the brand's own campaigns and ads (no plain layouts);
+  openings and modules vary from the last sends; bullets and features get real layouts (pills, icon rows, tiles,
+  steps) with the options compared on an exploration board; feature and stat blocks get an image per item; model
+  heroes cropped head to waist with a tight ending; full-width rows, body CTA inside the letter column; buttons follow
+  their section's colours; countdowns on a plain background; the year is always current; layers kept as Row › Column ›
+  live text so the email plugin exports cleanly.
+- Reshuffle-only, updated: a remix of the brand's own campaign idea, built from its approved parts, is allowed and
+  labeled Inferred with its source.
+- The dossier beside every email now carries the copy brief word for word, the brief issues found, the concept and
+  where it came from, and an exploration board when options were compared.
+- AI images are prompted from 4–8 of the brand's past photos (models, scenery, colour grade), with the past photos and
+  the result side by side.
+- Learning from your edits: a change you make in two or more emails is proposed as a brand rule; your edit is always
+  saved as the next version. Designer hand-ins are judged against what they handed in, not today's Figma.
+- Learn a brand also reads its campaign and ad pages and writes "Concepts to remix", "Openings used lately" and
+  required link parameters into BRAND.md.
+- Updating now also refreshes the studio's constitution (CLAUDE.md); your old copy is kept in archive/.
+- New guide chapter: 11 · Everything Email Studio does.
+
+v1.1.11 ({{DATE}}): AI images from the brief, Monday boards, extract fixes, more chat commands
+- AI images from the brief: when a brief describes a picture that no client, website or library photo shows ("a family
+  with the cargo bike in winter coats"), the build makes one in place with Figma's own image generator (your Figma AI
+  credits), from the brief's words only. Prices, stickers and headlines stay live text. The layer is named
+  "AI image · … · needs client OK", the row is labeled Substituted, and export stays blocked until the client OKs it.
+  A Bouncer call that a picture doesn't match the brief is fixed the same way in the next version. Off per brand with
+  images.ai: false in brand.json.
+- Monday.com boards, next to Asana and ClickUp: connect with a personal API token, pick the board and the status
+  column, and briefs, comments (updates), files and Send to designer work the same way.
+- Extract a brand: the studio's own pages (🤖, archive, tests, variations) are never read as the brand's approved
+  emails, even when the link points at one. A stray "(DE)" or "(NL)" on a few frames is a language tag, not another
+  brand, so a single-brand file is read whole. No approved emails found: the extract stops and says why.
+- Chat commands in Claude Code: /extract-brand, /sync-board and /check-copy, next to /plan-week, /build-email and
+  /learn-brand. The chat and the app share the same studio folder.
+
+v1.1.10: Fetch designs says which Figma account can't open a file and why (a plan limit or an unreadable page is never
+  shown as 0 emails). A Tasks page lists every email as a list, a board or a month calendar. A build reads the task
+  live first and stops if a designer already has it. Client files can be shared: builds are checked per page.
+v1.1.9: Copy check matches numbered product lists, and the copy score is always recomputed from the saved brief.
+v1.1.8: Review and approval fixes (never posts twice, old verdicts don't count, decisions can be undone), Run fixes
+  makes the next version from your Fix it calls, an Approved tab with a before-export checklist, calendar search.
+v1.1.7: Never builds in a client file; every fallback-font layer is tagged. Cards follow the board status past review.
+
+v1.1.3 ({{DATE}}): Requests, and designer reviews in the Studio
+- Requests: a new space to ask the studio in your own words ("connect a brand to its ClickUp list", "set up a new
+  client", "sync and tell me what designers handed in"). Claude does it on this computer and answers in the thread;
+  reply to continue the same conversation. It never posts to your boards or messages anyone.
+- Designer reviews: a task moved to "internal review" (or the statuses you choose per brand) is a designer's hand-in.
+  The studio finds the frame link (the task's Figma fields, its description, its comments), the Bouncer checks it
+  against the brief, and it waits for your review. No link on the task: paste it on the card.
+- Send to designer: approve, or send your Fix it calls and pins as changes, from the Studio. You see the exact comment
+  first; it's posted on the task and the task moves ("requires edits" / "waiting for approval" by default). When the
+  designer hands it in again, it comes back as the next version.
+- node tools/pm.mjs boards / statuses: the boards your token sees and a board's statuses (read-only).
+
+v1.1.2 ({{DATE}}): the Studio as a process, the Bouncer live, the Reviewer back, Extract a brand
+- The Studio is now a calendar (This week is merged into it): days across, brands down, one card per email on its
+  send date, synced with your boards (Sync boards, and "synced N min ago"). Each card shows a picture (the built email,
+  else the client's first attached image, else the design it will be built from), where it stands, an 8-step track,
+  icons with tooltips (files pulled, AI files, linked docs, client comments, the Bouncer's result, flags) and the one
+  action that moves it on: Find a design, Build, Review, See why. Filters: waiting on you, running, blocked.
+  "Process" shows the same emails as rows through the eight stages.
+- While a design runs, its card says what the studio is doing in plain words ("Working in Figma", "Uploading photos
+  to Figma", "Running the final checks"), never a command or a file path; one line at a fixed height, so the card
+  doesn't resize, and each new line fades in. Running and queued cards show an estimate ("Build · about 6 min left",
+  "Queued · starts in 14 min"), from how long the last jobs of the same kind took.
+- Briefs brought in by hand: brands/<brand>/briefs-by-hand.json lists briefs from a board the studio has no token
+  for (e.g. read through a connector). They appear on the board and build like any other brief.
+- Build & review opens with "What was done": who made the version, where it is in Figma, what it came from, what
+  changed and what's next; the full dossier is open below. A delivered email says so, and the Bouncer's calls on an
+  earlier draft no longer show as calls that need you.
+- Files added to an email by hand (dropped in the Assets tab, or brought from another tool) survive the build's
+  asset pull and are listed first. "This is the email" also saves the brief (task + linked docs), so the Bouncer
+  checks an adopted design against the same copy as a built one.
+- Agencies: a brand can belong to an agency (brand.json "agency"). The Studio's week groups brands under their agency
+  and folds the brands with nothing this week into one line; the Brands map titles each agency above its lanes.
+- A board shared by many brands (an agency's ClickUp list) is read once a minute, not once per brand.
+- "This is the email": a design already made in Figma (same send date and name as the brief) becomes the email's
+  next version with no build; its preview and dossier are saved and the Bouncer checks it against the brief.
+- Brands & library is the template intelligence map: each brand is a lane (not a box); templates stand in columns
+  arranged by campaign, category, month, length or status, newest first; parts sit on shelves at the end. Zooming
+  never hides a template: previews shrink, the words stay readable and the layout reflows from cards to dense rows.
+  Lines show what each studio email was built from; click a template for when it was sent, submitted and approved,
+  how it was sorted, what it came from, what was built from it, its parts and its history. The side panels no longer
+  overlap or clip. Indexing skips loose rows and GIFs on email pages.
+- Design runs by itself. The tab explains the step (the approved email this one is built from), looks through the
+  brand's Figma files the first time (its page and every source; no AI), then suggests three for the brief, with
+  previews and "Build from this". If nothing is found, paste a Figma link right there (a file, page, section or one
+  email): it is read at once and remembered as one of the brand's sources. Search understands plain words ("the
+  latest email in the file").
+- Build & review is the email's action tab (the other tabs gather information): the email, sharp (rendered at 2×) and
+  scrollable, with zoom you control (− + Fit, or Ctrl/⌘ + scroll on the email, keeping the spot under your pointer), next
+  to every call that needs you. Each call is boxed exactly on its text on the email, says where it is ("Row 6 · Title,
+  Paragraph, Button"), what the email says against the brief, where it came from, and your actions; "Write my own" and
+  "Pin an edit" open right there. Jumping to a call zooms gently (150%) and scrolls to it. The dossier and the client's
+  comments are below the calls.
+- A mini timeline: an icon per event with a mini card on hover, under the email's title and on calendar cards (hover).
+- Sharper pictures everywhere: card previews at 600 px, library previews and parts at higher resolution.
+- The Reviewer opens as its own modal (from a card's Review, the Review menu, or the card): the email scrolls, and a
+  pin zooms in and scrolls to its spot. Send changes and Approve are in its footer.
+- A dossier for every build: each version keeps what it was built from, what changed since the last version and why,
+  what wasn't done and why, the team's signals, what to check by eye, the checks and the Bouncer's lines, the files
+  used, and next actions with who does them (You, Client, Maker…). Switch versions in the Build tab.
+- The Studio (home): every brand's emails as rows, each walking eight stages: Brief → Assets → Design → Build → Bouncer →
+  Reviewer → Approved → Library. Each cell says what's happening, what it needs from you (amber), or what's blocked (red);
+  a "!" marks something still flagged. "N waiting on you" opens the first one; Review in the menu does the same.
+- Click a row: the email's card zooms out of it. A tab per stage, a breadcrumb back, ↑/↓ (or k/j) to the next email
+  waiting on you, version switcher, and the two actions that move it on: Send changes → vN+1, and Approve (locked
+  while the Bouncer says BOUNCE or a Fix it is open, and it says why). It reopens on the tab you left.
+- Bouncer, live: after every version you watch it read the client's comments, read every text on the email, match each
+  one to the brief (boxes light up on the email, brief lines fill in), then stamp the verdict with the lines to fix.
+  Replay any time.
+- Reviewer: the email with numbered pins; click one to zoom into that spot. Each finding has Fix it, Leave as is, Send
+  to Pedro (copied for you to paste: the studio never sends) and Write my own. "+ Pin an edit" anywhere on the email.
+  Decisions shows what each call gives the maker and the Bouncer; Timeline shows everything that happened.
+- Assets tab: every file from the task with where it came from and where it was used; drop your own files in.
+- Brands & library: one canvas of every brand (drag, scroll, zoom, double-click a brand to fly to it). Far: the brands.
+  Closer: their templates, sorted by campaign or flow (Black Friday / Cyber, Holiday, Thanksgiving, flows, or the
+  month), with category, length, language and year, filters that dim the rest, and real previews. Closest: the parts of
+  approved emails on shelves (headers, heroes, product grids, text + CTA, footers), each from a named email and row.
+- The library runs by itself: Approve an email and it's sorted in as "submitted"; when the client's final OK reaches the
+  board (designed / approved / sent), it's promoted to approved and split into parts. A live feed shows each step, and
+  the Library stage on the email's row says where it stands.
+- Extract a brand also takes where the briefs live: any ClickUp or Asana link (a list/project to watch, or one task as
+  an example brief), and shows what it found before extracting.
+
+v1.1.2 · Extract a brand
+- Brands → Extract a brand: give only the brand's Figma file(s) of approved emails and its website. The studio reads the
+  website (name, what it sells, navigation, the fonts and colours in its CSS) and scans Figma for every page with this
+  brand's emails, using the brand code in the frame names: in a file shared by several clients it skips the other
+  brands' pages and the work pages (agents, tests, archives). Then the librarian writes the rule book (identity, voice
+  as seen in the emails, tokens per role, row families, imagery, special sends, hard and soft rules with where each was
+  seen) and the library the maker builds from. Connect the board afterwards for the client's latest rules.
+- Copy check, from the first real runs: a footer is recognised by what it says (unsubscribe, privacy, ©…) whatever
+  the email plugin named the row, so its links no longer count as copy missing from the brief. In form-style copy
+  docs, the form's questions ("Feature in a grid:") and product links with a note ("…?variant=48 white") are read
+  as notes, not as lines the email must show.
+- Assets from the task, every time: before a build starts, the studio pulls every file the client attached to the task,
+  to its linked tasks and to the same email on the brand's other boards, plus images placed in the brief or its doc.
+  ClickUp's single-use links are refreshed and retried; an image over Figma's 10 MB limit gets a copy that fits. The
+  maker uses the client's files first; AI-generated files are flagged and need the client's OK. The card and the
+  review panel show "From the task" with every file, where it came from, and anything that couldn't be downloaded.
+- Photos really reach Figma now: Figma's upload tool expects each file to be sent to an upload link, which build
+  sessions couldn't do (sending files with curl is blocked for safety). The studio's own uploader sends them, only to
+  Figma's upload links, so the task's and the website's photos land in the email instead of "couldn't upload".
+- Product photos: every build downloads the linked products' photos by code first (the linked colour's own photos
+  first), so the maker uploads the real website photos to Figma instead of stopping on "couldn't download".
+
+v1.1.1 (2026-11-12): the Studio canvas, briefs in linked docs, blocked emails you can open, more Figma sources
+- New home: the Studio canvas. Every brand's briefs and emails as cards on a board you can pan (drag, or scroll) and
+  zoom (Ctrl/⌘ + scroll, the − + buttons, Fit). Drag a brand's area or a card anywhere; the board remembers.
+  Each card shows the send date and where it stands: waiting on the brief, find a design, ready to build,
+  designing, blocked, in review, approved.
+- Click a card: a modal with the brief (subject, preview, template, products, the linked doc it read, flags), the
+  design, the client comments, and the one next step (Read the brief again, Find a design, Build, See why, Open
+  review).
+- Find a design: search the brand's approved emails (every Figma file and page you added) with previews, no AI;
+  or "Let the studio suggest 3": it reads the brief and the brand's rules and picks three with a reason each. Pick
+  one and Build: the maker builds from the email you picked.
+- This week stays as the list view.
+- The reviewer is a step of its own: Brief → Find a design → Build → Reviewer → Your review → Approved. A card says
+  "Reviewer checking…" while it works, and its modal has a Reviewer section: the copy verdict, the first lines to fix,
+  how many client comments it read and what it couldn't read. A bounced email says so before you open the review.
+- Your studio is remembered: the app keeps your studio (brands, rules, emails, settings, connections) in your home
+  folder and remembers where it is, per person. Unzip or download a new version anywhere and it opens with
+  everything as you left it. New installs: ~/Email Studio/studio. (Older installs: the studio next to the app is
+  found and kept.)
+- More than one board per brand: Brands → Board → "More boards" adds another ClickUp list or Asana project (e.g. the
+  client's Asana project next to your internal ClickUp list), each with its own filter (name contains…, or a field
+  such as "Account = the brand") and its own ready / edits / done statuses. The same email on two boards shows as one
+  card linked to both, and the reviewer reads the comments on both tasks.
+- Briefs that live in a linked doc: when a task only links to a ClickUp doc or a Google Doc ("Copy: <link>"), the
+  studio opens the doc and reads it as the brief everywhere: the board sync, the week plan, the build and the copy
+  check. Subject, preview, template, products and edits written in the doc are found. A doc that can't be opened is
+  flagged on the brief ("linked doc not opened: …").
+- A blocked or failed email now opens in the review panel ("See why"): why nothing was built, what's missing, the
+  questions for the client (Copy), the client comments (Read comments now) and Build again.
+- Brands → Figma → "More approved emails": add other pages of the brand's file, or other Figma files (last year's, a
+  sister brand's). The librarian reads them all when it learns the brand.
+- Setup: every step opens directly from the list, and "Skip setup" takes you straight to the studio.
+
+v1.1.0 (2026-11-11): the reviewer reads every client comment and checks the copy word for word
+- New: the copy check. After every build and every new version the reviewer compares every word on the email with
+  the copy brief, after applying the client's later changes (newest first), and gives a copy verdict next to the
+  design verdict: ADMIT, ADMIT WITH PATCHES or BOUNCE.
+- Client comments in one place: the task's comments and their threaded replies (ClickUp), plus the comments on
+  tasks linked to it (such as the client's submission task), the task's comments (Asana), Figma comments pinned on the email's frame (every version), and messages you paste from Slack, email or a
+  call. The review panel shows what was read and says clearly what could not be read.
+- Copy docs the studio can open: the task description, Google Docs shared by link, ClickUp docs, Word files and text
+  attachments (no extra install); PDFs and images are read and transcribed word for word.
+- In the review panel: each line to fix (email vs brief), "Add these to my notes for the maker", "Leave as is" for a
+  difference you accept on that email (it's never raised again for it), and "Paste a message" + "Check again".
+- Approving a bounced email asks you to confirm.
+- Settings: "Check the copy and read client comments after every build" (on by default), and the review job's model,
+  effort and limits.
+- Figma token: add the scope "File comments: Read-only" to let the reviewer read Figma comments.
+
+v1.0.1 (2026-11-10): stores that aren't Shopify, briefs written as tables, Spanish briefs
+- Any online store, not just Shopify: a link counts as a product when it's on the brand's website (Website in the
+  brand's settings; if it's empty, the site the brief's links point to) and isn't the home page, a category, search,
+  the cart or account, or a legal page. Shopify /products/ links work exactly as before.
+- Product names, prices and photos from any store: for Magento, WooCommerce and others the studio reads the product
+  page itself (JSON-LD, then og: and product:price tags, then the page title and price details) and gives back the
+  same details as for Shopify: name, price, currency, main photo and colour. Magento's colour in the name, as in
+  "…, 2056 (Cafe)", becomes the colour. A page with no name or price says so clearly instead of guessing.
+- Briefs written as a table (| Subject | … |) are read row by row, and each line break (<br>) inside a cell is its own
+  line, so subject, preview text and the CTA are found.
+- Spanish labels: Asunto, Preheader, Texto de preview and Botón.
+- No more "possible AI-generated image" on Spanish briefs with an "Imagen hero" row: "Imagen" (Google's image model)
+  is only flagged in an attachment's file name next to "google" or "generated".
+
+v1.0.0 (2026-11-09): first release
+- One installer for macOS, Windows and Linux: Node.js (only if needed, checksum-verified), Claude Code (official
+  installer), your Claude sign-in, Figma's official connection for Claude Code, your studio folder and a Start
+  launcher. No administrator password.
+- A 5-minute setup in the app: Claude, Figma (plus an optional token for free previews and checks), Asana or ClickUp
+  (personal access token), your first brand, Learn the brand, review mode or autopilot.
+- Learn a brand: library digest of every approved email (rows, hero, module, capacity, last used) and a rules sweep of
+  the last 30 days of comments and proofing notes into the brand's rule book (hard and soft rules, who and when).
+- Plan a week: readiness by the status field (not the column), conflicts, an approved precedent per brief with
+  reasons, the rotation rules, and one message of client questions to copy.
+- Build in Figma, reshuffle only: clone the precedent, brief copy only, product names and photos from the website,
+  the finishing pass, a "Why this design" card with a label on every row.
+- The gate: fonts, foreign images, copy not in the brief, product names, prices, footer, row labels; verdicts NOT
+  READY / UNVERIFIED / READY WITH SUBSTITUTIONS / READY; one automatic fix round.
+- Review: Approve (→ ✅ Approved) or Request changes (→ a new version; the old one → 🗄 Superseded). Your two export
+  checks (links set, HTML export compared) complete the verdict.
+- Automation: board checks with plain code on a timer, planning when a brief turns ready, autopilot builds, the
+  Friday plan for next week, start at login, notifications.
+- Activity (live steps and agent feed), Usage (time, tokens and usage per job and week), Brands, Settings, Help.
+- Work by hand in Claude Code with /learn-brand, /plan-week and /build-email; the studio's tools from any terminal.
