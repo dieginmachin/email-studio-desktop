@@ -13,6 +13,28 @@ Before it builds anything, the studio studies the brand. **Learn** runs two pass
   imagery, special sends, hard and soft rules, each with where it was seen) and the **library** below.
 Connect the brand's board afterwards (Brands → the brand) and press **Learn again** to add the client's latest rules.
 
+## A brand that's new to the studio (a lead, or a client you haven't added)
+Paste its website into the chat (⌘K), with what you want: "a welcome series for freshpasta.example", "5 concepts
+for this shop", or a Figma deck to replicate. When the website isn't one of your brands or leads, a **setup card**
+comes first, before Claude is asked anything:
+
+- **What the app read from the site**, by code, in seconds: logo, colours, main font, language, platform, products
+  with their real prices and photos, offers on the page, and the brand's own story (from its "About" / "Quiénes
+  somos" page; when the story is typed inside pictures, the pictures are kept for Claude to read).
+- **Who is it**: a lead (a pitch, filed in a prospects workspace) or a new client (a place of its own in Brands).
+- **Make**: one email, a welcome series, campaign concepts (with a count), or a replica of the Figma deck you linked.
+  It opens on what your message asked for.
+- **Start layouts from**: the closest of all your designs (the matcher, as for every build), or only one brand's.
+  Only the structure is borrowed; colours, fonts, logo, photos and words are always the new brand's.
+- **Research**: the website only, or also a short web search (reviews, press, how similar brands email). What Claude
+  learns is kept on the brand card for every later email.
+- **Copy**: drafted by the studio in the brand's language and voice (offers, dates and numbers it can't confirm are
+  marked for the client), or yours.
+
+**Build now** queues the builds; **Plan first** has Claude show the emails before anything is built. **Skip, just ask
+Claude** sends your message as you wrote it. A website the studio already knows never shows the card: Claude is told
+which brand or lead it is.
+
 ## The library digest
 The librarian lists every approved email frame on the brand's page (and in last year's file, if you add it in the
 brand's settings), reads each one row by row, and looks at a sample. For each email it records:

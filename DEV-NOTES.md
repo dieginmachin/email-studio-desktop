@@ -71,6 +71,12 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
   likeness) into row types; each row is one element drawn with CSS backgrounds (`.wf-*` in styles.css). Add a row
   type in three places: `U`, `WIRE_NAMES`, and a `.wf-<type>` rule. `activity.mjs` `wireOf(brand, id)` gathers the
   info for an email. Check GUI files with `node --input-type=module --check < file` (plain `--check` misses errors).
+- `lib/lead.mjs` + `gui/lead.js`: a brand the studio doesn't know, from the chat. `spot(text)` finds the websites in a
+  message and which are known (brand.json website, prospect cards); `readLead(url)` reads the site by code into a
+  card (cached 6 h in `data/leads/`); `startLead()` files it (prospects workspace or new brand), saves the card in
+  `brands/<ws>/prospects/<slug>.json` and writes the "LEAD SETUP" block Claude gets. The chat holds the message
+  (`holdChat`) until the card is used: `POST /api/lead/<chat>/start|skip`. Every chat message also gets
+  `leadLines()`. A card's `layoutsFrom` limits the matcher (layouts.mjs) to that brand.
 - `gui/whatsnew.js`: the What's new card and its window. `NEWS` is plain data, newest first: add an entry with every
   release (tag, title, text, `where` = the path of clicks, `act` = a page, `activity`, or `tour:<id>`). The self-test
   fails when the top entry is not the version in `build/product.json`. Seen state is `localStorage` `es.newsSeen`.

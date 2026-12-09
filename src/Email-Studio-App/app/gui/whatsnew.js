@@ -7,6 +7,9 @@ import { wire } from './wire.js';
 
 export const NEWS = [
   { version: '1.2.2', headline: 'Activity on every page, a wireframe for every design, help inside the app', items: [
+    { tag: 'new', art: 'lead', short: 'New brands in the chat', title: 'A new brand or lead, set up in one card',
+      text: 'Paste a website the studio doesn’t know into the chat and a setup card comes first: the brand as read from its site (logo, colours, font, language, products with prices, its story), then lead or client, what to make, whose layouts to start from, research and copy. One press, and Claude works from all of it.',
+      where: ['Chat', 'paste a website'], act: 'overview', label: 'Open the chat' },
     { tag: 'new', art: 'activity', short: 'Activity anywhere', title: 'Activity, from any page',
       text: 'The card in the menu shows what runs this second, what waits in line, when your boards are checked next, and today’s runs and usage. Click it and the full panel opens over the page you are on.',
       where: ['Menu', 'the live card'], act: 'activity', label: 'Open Activity' },
@@ -80,6 +83,7 @@ function art(kind) {
   if (kind === 'steps') return box(h('span', { class: 'wn-checks' }, bars(3)));
   if (kind === 'board') return box(h('span', { class: 'wn-grid' }, bars(6)));
   if (kind === 'remix') return box(wire(h, { patterns: ['Split hero'], length: 'Short' }), h('span', { class: 'wn-plus' }, '+'), wire(h, { patterns: ['Product grid 3-up'], length: 'Short' }));
+  if (kind === 'lead') return box(h('span', { class: 'wn-src' }, '↗'), h('span', { class: 'wn-flow' }, bars(3)), h('span', { class: 'wn-checks' }, bars(3)));
   if (kind === 'match') return box(h('span', { class: 'wn-grid pick' }, bars(3)));
   return box();
 }

@@ -11,10 +11,12 @@ import { openEmail } from './flow.js';
 import { mark, onPulse, setTurn } from './pulse.js';
 import { openReviewer, reviewHooks } from './review.js';
 import { makerBadge, copyTag, eta } from './maker.js';
+import { leadCard } from './lead.js';
 
 let X = null;
 const C = {
   dockHost: null, dockOpts: null, open: false, wide: false, list: [], chat: null, live: '', tools: [], running: false, history: false, draft: '',
+  skipLead: new Set(), spotting: false,
   ctx: [], files: [], histQ: '', histAll: false, index: null, indexAt: 0, indexing: null, tray: { mode: '', items: [], sel: 0, label: '' }, thumbs: {}, fits: {}, refN: 0,
 };
 const V = { area: null, tray: null, chips: null, acts: null }; // the composer's live parts: updated in place, never rebuilt while you type
@@ -315,6 +317,22 @@ async function post(raw) {
   if (!text || C.running) return;
   const q = QUICK.find((x) => text.split(/\s/)[0] === x.slash);
   if (q) text = `${q.prompt}${text.slice(q.slash.length).trim() ? `\n\n${text.slice(q.slash.length).trim()}` : ''}`;
+  // a website the studio doesn't know: the setup card comes first (plain code, no usage), then Claude with all of it in hand
+  if (!q && /[a-z0-9-]\.[a-z]{2,}/i.test(text) && !C.spotting) {
+    C.spotting = true;
+    const s = await X.api('/api/lead/spot', { method: 'POST', body: { text } }).catch(() => null);
+    if (s?.lead && !s.lead.known && !C.skipLead.has(s.lead.host)) {
+      try {
+        const r = await X.api('/api/lead/open', { method: 'POST', body: { id: C.chat?.id || null, text, page: page(), context: ctx, files: files.map(({ id, name }) => ({ id, name })) } });
+        C.draft = ''; C.ctx = []; C.files = [];
+        C.tray = { mode: '', items: [], sel: 0, label: '' };
+        if (V.area) V.area.value = '';
+        await openChat(r.id, { keep: true });
+        return;
+      } catch (e) { X.toast(e.message); } finally { C.spotting = false; }
+    }
+    C.spotting = false;
+  }
   C.running = true;
   C.live = '';
   C.tools = [];
@@ -812,8 +830,18 @@ function ctxRow(ctx) {
   return h('div', { class: 'cl-user-ctx' }, ctx.map((it) => h('span', { class: `cx-chip sent k-${it.kind}`, 'data-ref': it.kind === 'email' ? `${it.brand}/${it.id}` : null, 'data-cx': it.kind === 'email' ? 'open' : null, 'data-brand': it.brand, 'data-id': it.id, role: it.kind === 'email' ? 'button' : null, tabindex: it.kind === 'email' ? 0 : null, title: `${KIND[it.kind]}: ${it.name}` },
     pic(it, 'cx-chip-pic'), h('span', { class: 'cx-chip-t' }, short(it.name, it.brandName)))));
 }
+// the setup card of a brand the studio doesn't know yet: what was read from its site, and the choices
+function leadMessage(m, i) {
+  const h = X.h, id = C.chat?.id;
+  const on = {
+    start: async (settings) => { await X.api(`/api/lead/${id}/start`, { method: 'POST', body: { settings } }); await openChat(id, { keep: true }); },
+    skip: async () => { C.skipLead.add(m.lead.host); await X.api(`/api/lead/${id}/skip`, { method: 'POST', body: {} }); await openChat(id, { keep: true }); },
+  };
+  return h('div', { class: 'cl-claude cl-lead' }, h('div', { class: 'cl-avatar' }, spark()), h('div', { class: 'cl-body' }, leadCard(X, `${id}:${i}`, m.lead, on)));
+}
 function message(m, i, arr) {
   const h = X.h;
+  if (m.lead) return leadMessage(m, i);
   if (m.role === 'user') return h('div', { class: 'cl-user-w' }, m.files?.length ? h('div', { class: 'cl-user-ctx cl-user-files' }, m.files.map((f, j) => fileChip(f, j, true))) : null, m.ctx?.length ? ctxRow(m.ctx) : null, h('div', { class: 'cl-user' }, m.text));
   const last = i === arr.length - 1;
   const live = last && C.running;

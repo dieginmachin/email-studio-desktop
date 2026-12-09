@@ -64,7 +64,10 @@ export async function makeCard(client, emailId, { task = null, force = false } =
           imgs = imagesFromHtml(await r.text(), p.website);
         } catch {}
       }
+      // what a setup in the chat added (whose layouts, research, the brand's story and products) stays when the look is read again
+      const kept = card ? Object.fromEntries(['lead', 'layoutsFrom', 'research', 'about', 'products', 'offers', 'language', 'says', 'photos', 'signup', 'contact', 'host'].filter((k) => card[k] != null).map((k) => [k, card[k]])) : {};
       card = {
+        ...kept,
         slug, name: p.name || s.name, website: p.website, readAt: new Date().toISOString(), error: s.error || null,
         description: s.description || null, platform: s.platform || null, themeColor: s.themeColor || null,
         colours: (s.colours || []).slice(0, 6), fonts: (s.fonts || []).slice(0, 4), nav: (s.nav || []).slice(0, 10), ...imgs,

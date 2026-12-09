@@ -910,6 +910,32 @@ try {
     await call('/api/connections/klaviyo', 'DELETE');
     assert.ok(!(await call('/api/setup')).connections.klaviyo.set);
   });
+  await t('A new brand in the chat: a website the studio doesn’t know raises a setup card first, and known ones are named for Claude', async () => {
+    const L = await import(pathToFileURL(join(APP, 'server', 'lib', 'lead.mjs')).href);
+    // links: a brand's site, never Figma, boards, social, an email address or a file name
+    assert.deepEqual(L.linksIn('see notes.txt, mail ana@shop.mx, Node.js and https://www.figma.com/design/x').map((u) => u.hostname), ['www.figma.com']);
+    assert.deepEqual(L.linksIn('a welcome series for fresh-pasta-demo.mx please').map((u) => u.hostname), ['fresh-pasta-demo.mx']);
+    // what the words already ask for
+    assert.deepEqual(L.guessMake('I need a full welcome series for x.com'), { make: 'welcome', count: null });
+    assert.deepEqual(L.guessMake('5 creative concepts of campaigns'), { make: 'concepts', count: 5 });
+    assert.equal(L.guessMake('replicate this presentation https://www.figma.com/design/a/b').make, 'deck');
+    assert.deepEqual(L.textOf('<p>Hola &aacute;</p>'), 'Hola á');
+    // the server: a new site gets a card and options; the studio's own brand is named as known
+    const s = await call('/api/lead/spot', 'POST', { text: 'Make 3 emails for https://fresh-pasta-demo.mx/ like https://northwind.example' });
+    assert.equal(s.lead.host, 'fresh-pasta-demo.mx');
+    assert.equal(s.lead.known, null);
+    assert.equal(s.all.find((x) => x.host === 'northwind.example')?.known?.kind, 'brand');
+    assert.ok(Array.isArray(s.options.workspaces) && typeof s.options.build.ms === 'number');
+    assert.match(L.leadLines('for https://fresh-pasta-demo.mx/'), /NOT in the studio/);
+    const held = await call('/api/lead/open', 'POST', { text: 'Make 3 emails for https://fresh-pasta-demo.mx/' });
+    const c = await call(`/api/chats/${held.id}`);
+    assert.equal(c.messages.at(-1).lead.state, 'setup');
+    assert.deepEqual(c.messages.at(-1).lead.guess, { make: 'concepts', count: 3 });
+    // skip: the card leaves and the message goes to Claude as written
+    const sk = await call(`/api/lead/${held.id}/skip`, 'POST', {});
+    assert.equal(sk.display, 'Make 3 emails for https://fresh-pasta-demo.mx/');
+    await assert.rejects(call(`/api/lead/${held.id}/start`, 'POST', {}), /already used/);
+  });
   await t('What’s new: the newest entry is this version, and every entry says what changed and leads somewhere real', async () => {
     const { NEWS } = await import(pathToFileURL(join(APP, 'gui', 'whatsnew.js')).href);
     const product = JSON.parse(readFileSync(join(BUILD, 'product.json'), 'utf8'));

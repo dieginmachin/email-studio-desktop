@@ -194,7 +194,10 @@ export function match(slug, emailId, { limit = 3, task = null, fresh = false } =
   const b = brandOf(slug);
   const t = task || readJson(join(dir, 'task.json'), {}) || {};
   const sig = briefSignals(t);
-  const entries = layoutIndex();
+  let entries = layoutIndex();
+  // a lead set up in the chat can say whose designs to start from (its brand card → layoutsFrom): only those, when they exist
+  const only = [].concat((readJson(join(dir, 'prospect.json'), null) || {}).layoutsFrom || []).filter(Boolean);
+  if (only.length && entries.some((e) => only.includes(e.brand))) entries = entries.filter((e) => only.includes(e.brand));
   // never start from this email's own earlier versions
   const own = new Set(((readJson(join(dir, 'status.json'), {}) || {}).versions || []).map((v) => `${v.fileKey || b.figma?.fileKey}:${v.nodeId}`));
   // an email for a prospect never starts from that same prospect's earlier emails: it learns from the others

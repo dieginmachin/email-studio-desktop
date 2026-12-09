@@ -46,6 +46,20 @@ process.stdin.on('end', () => {
       ev({ type: 'stream_event', session_id: session, event: { type: 'message_start' } });
       for (const w of text.split(/(?<= )/)) { ev({ type: 'stream_event', session_id: session, event: { type: 'content_block_delta', delta: { type: 'text_delta', text: w } } }); await wait(22); }
     };
+    // a lead set up in the chat's card: say back what the card settled, so the demo and the self-test can see it arrived
+    if (prompt.includes('LEAD SETUP.')) {
+      const brand = prompt.match(/- Brand: (.+?) · /)?.[1] || '?';
+      const ws = prompt.match(/- Filed in: the workspace "([^"]+)"/)?.[1] || '?';
+      const card = prompt.match(/brand card is saved at (\S+)\./)?.[1] || '?';
+      const go = /pressed “Build now”/.test(prompt) ? 'build' : 'plan';
+      (async () => {
+        tool('studio_api', { method: 'GET', path: '/api/brief-template' });
+        await stream(`Stand-in answer: ${brand} is set up in **${ws}** (card: ${card}). ${go === 'build' ? 'The builds would be queued now.' : 'Here is where the plan would go, then I would ask for the go.'}`);
+        ev({ type: 'result', session_id: session, subtype: 'success', is_error: false, result: '', total_cost_usd: 0.002 });
+        process.exit(0);
+      })();
+      return;
+    }
     (async () => {
       const cwd = process.cwd();
       const [said, attached = ''] = prompt.split('\n\nAttached from the studio');

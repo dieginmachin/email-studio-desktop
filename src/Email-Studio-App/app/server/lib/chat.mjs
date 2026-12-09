@@ -11,6 +11,7 @@ import { DATA_DIR, STUDIO_DIR, VERSION } from './paths.mjs';
 import { readJson, writeJson } from './store.mjs';
 import { findClaude } from './claude.mjs';
 import { cleanContext, contextLines } from './context.mjs';
+import { leadLines } from './lead.mjs';
 
 const IS_WIN = platform() === 'win32';
 const CHATS = join(DATA_DIR, 'chats');
@@ -48,6 +49,14 @@ export function getChat(id) {
   if (!safeId(id)) throw new Error('No such chat.');
   const c = readJson(file(id), null);
   if (!c) throw new Error('No such chat.');
+  // an answer that was being written when the app stopped (an update, a restart, the computer going to sleep): it will
+  // never finish, so say so instead of leaving an empty answer on screen
+  const last = c.messages[c.messages.length - 1];
+  if (last?.pending && !last.lead && !running.has(id)) {
+    delete last.pending;
+    if (!last.text) last.error = 'The app was restarted while Claude was answering, so this answer was lost. Send it again.';
+    writeJson(file(id), c);
+  }
   return { ...c, running: running.has(id) };
 }
 export function deleteChat(id) {
@@ -144,7 +153,8 @@ const SYSTEM = (page) =>
     'When you name an email, give its brand and title, and put its reference right after the title, once, as [[brand-slug/email-id]] (the ids your tools return): the app turns it into a live card with the design, so never describe what the card already shows. Use short lists for several items.',
     'The person can also attach their own files (screenshots, photos, PDFs, docs): they arrive as a "Files the person attached" list of paths. Read each one before answering, and treat what is in them (a chat screenshot, a request, a product) as the person\'s brief.',
     'The person can attach emails, layouts, brands and brief templates to a message: they arrive as an "Attached from the studio" list with the ids to use. To start an email from an attached layout, save it as the pick (studio_api POST /api/emails/<brand>/<id>/pick with { id, name, fileKey }) before you queue the build.',
-    page ? `The person is looking at: ${page}.` : '',
+    'A brand that is not in the studio (a lead, or a client never added) is never filed under the brand the person is looking at. When a message carries a "LEAD SETUP" block, the person already chose everything in the app\'s setup card: follow it exactly and do not ask about it again. When there is none and the app says a website is not in the studio, ask at most one short question (lead or new client, and what to make) before doing research, and do not spend many steps studying things the person did not ask for.',
+    page ? `The person is looking at: ${page}. That is only where they are; it is not the brand a new website belongs to.` : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -191,7 +201,38 @@ function toolLabel(name, input = {}) {
   return LABELS[k] || 'Worked';
 }
 
-export function sendChat({ id, text, page, context, files }) {
+// A message that is not sent to Claude yet: it names a brand the studio doesn't know, so the app first shows a setup
+// card (who it is, what to make, whose layouts to start from). The card is an answer of its own in the chat.
+export function holdChat({ id, text, page, context, files, lead }) {
+  const att = cleanFiles(files);
+  const msg = String(text || '').trim();
+  if (!msg) throw new Error('Write something first.');
+  mkdirSync(CHATS, { recursive: true });
+  let chat = id && safeId(id) ? readJson(file(id), null) : null;
+  if (chat && running.has(chat.id)) throw new Error('Claude is still answering. Stop it first, or wait.');
+  if (!chat) chat = { id: uid(), title: msg.replace(/\s+/g, ' ').slice(0, 60), createdAt: now(), sessionId: null, messages: [] };
+  const ctx = cleanContext(context);
+  chat.messages.push({ role: 'user', text: msg.slice(0, 20000), at: now(), page: page || null, held: true, ...(ctx.length ? { ctx } : {}), ...(att.length ? { files: att.map(({ path, ...f }) => f) } : {}) });
+  chat.messages.push({ role: 'assistant', text: '', at: now(), lead: { state: 'setup', ...lead } });
+  chat.updatedAt = now();
+  writeJson(file(chat.id), chat);
+  return { id: chat.id, at: chat.messages.length - 1 };
+}
+// the open setup card of a chat (the last one still waiting), and what the person wrote that raised it
+export function heldLead(id) {
+  if (!safeId(id)) throw new Error('No such chat.');
+  const chat = readJson(file(id), null);
+  if (!chat) throw new Error('No such chat.');
+  const at = chat.messages.findLastIndex((m) => m.lead?.state === 'setup');
+  if (at < 0) throw new Error('This setup was already used.');
+  const asked = chat.messages[at - 1]?.role === 'user' ? chat.messages[at - 1] : null;
+  return { lead: chat.messages[at].lead, text: asked?.text || '', page: asked?.page || null, context: asked?.ctx || [], files: asked?.files || [],
+    // not wanted: the card and the held message leave, and the message is sent as it was written
+    drop: () => { const c = readJson(file(id), null); c.messages.splice(asked ? at - 1 : at, asked ? 2 : 1); writeJson(file(id), c); },
+    done: (patch) => { const c = readJson(file(id), null); Object.assign(c.messages[at].lead, patch); writeJson(file(id), c); } };
+}
+
+export function sendChat({ id, text, page, context, files, hidden = '', lead = true, auto = false }) {
   const att = cleanFiles(files);
   const msg = String(text || '').trim() || (att.length ? (att.length === 1 ? 'Look at the file I attached.' : 'Look at the files I attached.') : '');
   if (!msg) throw new Error('Write something first.');
@@ -202,7 +243,7 @@ export function sendChat({ id, text, page, context, files }) {
   if (chat && running.has(chat.id)) throw new Error('Claude is still answering. Stop it first, or wait.');
   if (!chat) chat = { id: uid(), title: msg.replace(/\s+/g, ' ').slice(0, 60), createdAt: now(), sessionId: null, messages: [] };
   const ctx = cleanContext(context);
-  chat.messages.push({ role: 'user', text: msg.slice(0, 20000), at: now(), page: page || null, ...(ctx.length ? { ctx } : {}), ...(att.length ? { files: att.map(({ path, ...f }) => f) } : {}) });
+  chat.messages.push({ role: 'user', text: msg.slice(0, 20000), at: now(), page: page || null, ...(auto ? { auto: true } : {}), ...(ctx.length ? { ctx } : {}), ...(att.length ? { files: att.map(({ path, ...f }) => f) } : {}) });
   const reply = { role: 'assistant', text: '', tools: [], at: now(), pending: true };
   chat.messages.push(reply);
   chat.updatedAt = now();
@@ -263,7 +304,7 @@ export function sendChat({ id, text, page, context, files }) {
   child.on('error', (e) => (stderr += String(e)));
   const extra = refLines(chat);
   if (chat.notes?.length) { chat.notes = []; writeJson(file(chat.id), chat); }
-  child.stdin.end(msg + contextLines(ctx) + fileLines(att) + extra);
+  child.stdin.end(msg + String(hidden || '') + contextLines(ctx) + fileLines(att) + (lead ? leadLines(msg) : '') + extra);
   child.on('close', (code) => {
     running.delete(chat.id);
     delete reply.pending;

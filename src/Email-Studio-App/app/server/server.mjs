@@ -26,7 +26,8 @@ import { autostartStatus, setAutostart } from './lib/autostart.mjs';
 import { stageDiscard, stageQueue, stageRestore } from './lib/stage.mjs';
 import { STUDIO_BATCH, parseStudioDeskId, syncStudioDesk, syncStudioRuns } from './lib/studiodesk.mjs';
 import { layout as orgLayout, moveEmails } from './lib/organize.mjs';
-import { deleteChat, getChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
+import { deleteChat, getChat, heldLead, holdChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
+import { guessMake, initLead, leadOptions, readLead, saveResearch, spot as spotLead, startLead } from './lib/lead.mjs';
 import { MANIFEST, actOnItem, checkSlack, inbox, setWatch, slackApi, slackChannels, slackState, startSlack } from './lib/slack.mjs';
 
 const argv = process.argv.slice(2);
@@ -848,6 +849,29 @@ async function api(req, res, url) {
   // the Claude chat (a real Claude Code session that drives the studio through its connector)
   if (p === '/api/chats' && m === 'GET') return send(res, 200, listChats());
   if (p === '/api/chats' && m === 'POST') { const b = await readBody(req); return send(res, 200, sendChat({ id: b.id || null, text: b.text, page: b.page, context: b.context, files: b.files })); }
+  // a brand the studio doesn't know yet, named in the chat: spot it, read its website by code, set it up in one card
+  if (p === '/api/lead/spot' && m === 'POST') { const b = await readBody(req); const s = spotLead(b.text); return send(res, 200, s.lead && !s.lead.known ? { ...s, options: await leadOptions() } : s); }
+  if (p === '/api/lead/read' && m === 'POST') { const b = await readBody(req); return send(res, 200, await readLead(b.url, { force: !!b.force })); }
+  if (p === '/api/lead/research' && m === 'POST') return send(res, 200, saveResearch(await readBody(req)));
+  if (p === '/api/lead/open' && m === 'POST') {
+    const b = await readBody(req);
+    const s = spotLead(b.text);
+    if (!s.lead || s.lead.known) throw new Error('No new brand in that message.');
+    readLead(s.lead.url).catch(() => {}); // start reading its website now: the card asks for it next
+    return send(res, 200, holdChat({ id: b.id || null, text: b.text, page: b.page, context: b.context, files: b.files, lead: { url: s.lead.url, host: s.lead.host, figma: s.figma || [], guess: guessMake(b.text) } }));
+  }
+  if ((mm = p.match(/^\/api\/lead\/([a-z0-9]+)\/(start|skip)$/)) && m === 'POST') {
+    const b = await readBody(req);
+    const held = heldLead(mm[1]);
+    const files = held.files.map(({ id, name }) => ({ id, name }));
+    if (mm[2] === 'skip') {
+      held.drop();
+      return send(res, 200, { ...sendChat({ id: mm[1], text: held.text, page: held.page, context: held.context, files }), display: held.text });
+    }
+    const r = await startLead({ url: held.lead.url, settings: b.settings || {}, text: held.text, figma: held.lead.figma || [] });
+    held.done({ state: 'started', name: r.prospect.name, workspace: r.workspace, prospect: r.prospect, make: r.make, go: r.go, settings: b.settings || {} });
+    return send(res, 200, { ...sendChat({ id: mm[1], text: r.display, page: held.page, context: held.context, files, hidden: r.hidden, lead: false, auto: true }), display: r.display, workspace: r.workspace, prospect: r.prospect });
+  }
   if (p === '/api/chats/mirror' && m === 'POST') return send(res, 200, mirrorChat(await readBody(req)));
   if (p === '/api/chats/upload' && m === 'POST') return send(res, 200, saveUpload(await readBody(req)));
   if ((mm = p.match(/^\/api\/chats\/([a-z0-9]+)$/)) && m === 'GET') return send(res, 200, getChat(mm[1]));
@@ -1155,6 +1179,7 @@ if (STUDIO_FROM !== 'env') {
 recover();
 startScheduler();
 initChat({ port, events: bus });
+initLead({ createBrand });
 initHelp({ events: bus });
 startSlack({ events: bus, hooks: { addBriefs, addPasted } });
 const addr = `http://localhost:${port}`;

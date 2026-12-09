@@ -1,7 +1,21 @@
 EMAIL STUDIO: CHANGELOG
 Free updates for every 1.x buyer. Your studio (brands, rule books, libraries, emails, settings) is kept when you update.
 
-v1.2.2 ({{DATE}}): The Help center, the activity command, wireframes, What's new
+v1.2.2 ({{DATE}}): New brands from the chat, the activity command, wireframes, the Help center, What's new
+- A brand the studio doesn't know, straight from the chat. Paste a website that isn't one of your brands or leads and
+  a setup card comes first, before Claude is asked anything (no usage). It shows the brand as the app just read it
+  from its site: logo, colours, font, language, products with real prices, offers on the page, and its own story
+  (also when the story is typed inside pictures). Then six quick choices, opened on what your message asked for: a
+  lead or a new client, which workspace, what to make (one email, a welcome series, campaign concepts, a replica of a
+  Figma deck), whose layouts to start from (the closest of all your designs, or one brand's), web research or the
+  site only, and who writes the copy. "Build now" or "Plan first" hands it all to Claude. "Skip" sends your message
+  as it was.
+- The lead's brand card keeps all of it, so every later build for that brand uses its real products, story and
+  research, and starts from the brand's layouts you picked.
+- Claude is told which websites in a message the studio already knows, so it no longer files a new brand under the
+  brand you happen to be looking at.
+- Fixed: a chat answer that was being written when the app restarted stayed "Thinking" forever. It now says it was
+  lost, so you can send it again.
 - Activity is now a command you reach from every page. The card in the menu shows what runs this second (the email
   as a wireframe, its step, how far it is), what waits in line, when your boards are checked next, and today's runs
   and usage. Click it and the Activity panel opens over the page you are on: Now (each thing in motion on its own
