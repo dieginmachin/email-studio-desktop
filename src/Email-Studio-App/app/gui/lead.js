@@ -117,5 +117,6 @@ function doneCard(X, lead, card) {
       h('div', { class: 'ld-who' },
         h('span', { class: 'ld-kicker ok' }, s.kind === 'client' ? 'Added as a new client' : 'Added as a lead'),
         h('b', { class: 'ld-name-done' }, lead.name || lead.host),
-        h('span', { class: 'ld-sum' }, [lead.workspace?.name ? `in ${lead.workspace.name}` : null, what, s.from && s.from !== 'closest' ? 'layouts from one brand' : 'layouts from the closest designs', s.research ? 'web research' : 'website only', s.copy === 'mine' ? 'your copy' : 'studio-drafted copy', lead.go === 'build' ? 'building' : 'plan first'].filter(Boolean).join(' · ')))));
+        h('span', { class: 'ld-sum' }, [lead.workspace?.name ? `in ${lead.workspace.name}` : null, what, s.from && s.from !== 'closest' ? 'layouts from one brand' : 'layouts from the closest designs', s.research ? 'web research' : 'website only', s.copy === 'mine' ? 'your copy' : 'studio-drafted copy', lead.go === 'build' ? 'building' : 'plan first'].filter(Boolean).join(' · '))),
+      lead.workspace?.slug && lead.prospect?.slug ? h('button', { class: 'small ld-board', title: 'Every picture found for it, with where it came from. Pick what the emails may use.', onclick: () => X.openBoard?.(lead.workspace.slug, lead.prospect.slug) }, 'Pictures & sources') : null));
 }

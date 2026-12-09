@@ -87,6 +87,7 @@ function draw() {
           h('button', { class: 'icon', 'data-rw': 'prev', 'aria-label': 'Previous design', disabled: i <= 0 ? '' : null }, '‹'),
           h('span', {}, `${i + 1} of ${n}`),
           h('button', { class: 'icon', 'data-rw': 'next', 'aria-label': 'Next design', disabled: i >= n - 1 ? '' : null }, '›')) : null,
+        d?.version ? h('button', { class: 'small ghost', title: 'The layout it borrowed, each picture with the page it was found on, each price with its page', onclick: () => X.openSources?.(R.brand, R.id) }, 'Where it came from') : null,
         d?.figmaUrl ? h('a', { class: 'btn small ghost', href: d.figmaUrl, target: '_blank', rel: 'noopener' }, 'Figma ↗') : null,
         h('button', { class: 'rw-x', 'data-rw': 'close', 'aria-label': 'Close the reviewer' }, kbd(h, 'Esc'), h('span', { 'aria-hidden': 'true' }, '✕')))),
     R.err ? h('div', { class: 'rw-err' }, h('b', {}, 'Can’t open this one'), h('p', {}, R.err), h('button', { 'data-rw': 'full' }, 'Open the full review desk'))

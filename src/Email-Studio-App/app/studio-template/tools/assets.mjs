@@ -6,7 +6,7 @@
 // couldn't be downloaded. The maker uses these first: the client chose them.
 //
 //   node tools/assets.mjs <brand> <emailId>
-import { existsSync, mkdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { platform } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -132,6 +132,19 @@ export async function collectAssets(slug, id, { task = null } = {}) {
     } catch (e) {
       index.push({ ...entry, file: null, error: e.message });
     }
+  }
+  // a lead's email: the pictures chosen on the lead's board (its website, products, Pomelli, what Claude found), each with
+  // the page it came from, so the build can say where every picture on the email was found
+  const card = readJson(join(brandDir(slug), 'emails', id, 'prospect.json'), null);
+  const boardDir = card?.slug ? join(brandDir(slug), 'prospects', `${card.slug}.board`) : null;
+  const board = boardDir ? readJson(join(boardDir, 'index.json'), null) : null;
+  const USABLE = new Set(['site', 'product', 'about', 'logo', 'social', 'found', 'pomelli', 'generated', 'upload']);
+  for (const x of (board?.items || []).filter((x) => x.pick && USABLE.has(x.kind) && x.file && existsSync(join(boardDir, x.file)))) {
+    const file = `lead-${x.file}`;
+    if (index.some((y) => y.file === `assets/${file}`)) continue;
+    copyFileSync(join(boardDir, x.file), join(dir, file));
+    n++;
+    index.push({ n, name: x.title || x.file, from: 'lead board', board: x.kind, page: x.page || null, src: x.src || null, kind: 'image', ai: ['pomelli', 'generated'].includes(x.kind), file: `assets/${file}`, bytes: statSync(join(dir, file)).size });
   }
   const out = { at: new Date().toISOString(), email: id, saved: index.filter((x) => x.file).length, failed: index.filter((x) => !x.file).length, images: index.filter((x) => x.file && x.kind === 'image').length, ai: index.filter((x) => x.ai).map((x) => x.name), errors, assets: index };
   writeJson(join(dir, 'index.json'), out);

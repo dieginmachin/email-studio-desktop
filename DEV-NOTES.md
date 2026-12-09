@@ -77,6 +77,19 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
   `brands/<ws>/prospects/<slug>.json` and writes the "LEAD SETUP" block Claude gets. The chat holds the message
   (`holdChat`) until the card is used: `POST /api/lead/<chat>/start|skip`. Every chat message also gets
   `leadLines()`. A card's `layoutsFrom` limits the matcher (layouts.mjs) to that brand.
+- `lib/inspo.mjs` + `gui/inspo.js`: where things came from. `sourcesOf(brand, id)` reads pick.json, build.json rows
+  (`from`, `asset`), assets/index.json and the prospect card into {inspiration, rows, pictures, claims, copy, lead}
+  (GET /api/emails/<b>/<id>/sources); `openSources()` shows it (reviewer, Next up card, the email card's Design tab).
+  A lead's board lives at brands/<ws>/prospects/<lead>.board/ (index.json + files, served at /inspo/<ws>/<lead>/<f>):
+  `gatherBoard` (website, products, about pictures, reference designs of `layoutsFrom`), `addToBoard` (uploads,
+  links; Claude posts its finds to POST /api/inspo/<ws>/<lead>), `changeBoard` (pick/remove; references can never be
+  picked). `tools/assets.mjs collectAssets` copies the picked pictures into the email's assets as "lead-…" files
+  with `from: 'lead board'`, `board`, `page`. Pomelli has no API: `pomelliBrief` + `watchDownloads` (polls
+  ~/Downloads for 30 min, stops at the count) + `open` of labs.google.com/pomelli. Live: bus event `inspo`.
+- `lib/workflows.mjs` + `gui/workflows.js`: recipes in app/workflows/*.json (shipped), installed copies in
+  studio/workflows/installed, runs in studio/workflows/runs. Step kinds: lead, board, pinterest (app), pomelli, pick
+  (you: the run waits, POST …/runs/<id>/continue|skip|pomelli), claude (a chat turn via sendChat; finished by the
+  chat's `done` event). A lead step stops the run when the website can't be read. Live: bus event `workflow`.
 - `gui/whatsnew.js`: the What's new card and its window. `NEWS` is plain data, newest first: add an entry with every
   release (tag, title, text, `where` = the path of clicks, `act` = a page, `activity`, or `tour:<id>`). The self-test
   fails when the top entry is not the version in `build/product.json`. Seen state is `localStorage` `es.newsSeen`.

@@ -27,6 +27,8 @@ import { stageDiscard, stageQueue, stageRestore } from './lib/stage.mjs';
 import { STUDIO_BATCH, parseStudioDeskId, syncStudioDesk, syncStudioRuns } from './lib/studiodesk.mjs';
 import { layout as orgLayout, moveEmails } from './lib/organize.mjs';
 import { deleteChat, getChat, heldLead, holdChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
+import { POMELLI_URL, addToBoard, boardFile, boardSummary, changeBoard, gatherBoard, getBoard, pomelliBrief, sourcesOf, stopWatch, watchDownloads, watchState } from './lib/inspo.mjs';
+import { getRun, initWorkflows, install as installWorkflow, library as workflowLibrary, runAction, startRun, tune as tuneWorkflow, uninstall as uninstallWorkflow } from './lib/workflows.mjs';
 import { guessMake, initLead, leadOptions, readLead, saveResearch, spot as spotLead, startLead } from './lib/lead.mjs';
 import { MANIFEST, actOnItem, checkSlack, inbox, setWatch, slackApi, slackChannels, slackState, startSlack } from './lib/slack.mjs';
 
@@ -496,6 +498,22 @@ async function quickDesign(b = {}) {
   return { ok: true, brand: slug, id, jobId: job?.id || null, message: job ? 'On the board and building now.' : 'On the board.' };
 }
 
+// a lead board's folder in Finder (to drag onto Pinterest), and Pomelli opened with its brief and a watch on Downloads
+const opener = (target) => spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [target], { detached: true, stdio: 'ignore' }).unref();
+function openFolder(ws, lead) {
+  const dir = getBoard(ws, lead).folder;
+  mkdirSync(dir, { recursive: true });
+  opener(dir);
+  return dir;
+}
+function startPomelli(ws, lead, b = {}) {
+  const brief = pomelliBrief(ws, lead, b);
+  const watch = watchDownloads(ws, lead, { count: b.count, onAdd: () => bus.emit('inspo', { ws, lead }) });
+  if (b.open !== false) opener(POMELLI_URL);
+  bus.emit('inspo', { ws, lead });
+  return { brief, url: POMELLI_URL, watch };
+}
+
 // ---- API ---------------------------------------------------------------------------------------------------------------
 async function api(req, res, url) {
   const p = url.pathname;
@@ -507,7 +525,7 @@ async function api(req, res, url) {
   if (p === '/api/events' && m === 'GET') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     const push = (type) => (data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
-    const subs = ['job', 'feed', 'step', 'email', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio', 'help'].map((t) => [t, push(t)]);
+    const subs = ['job', 'feed', 'step', 'email', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio', 'help', 'inspo', 'workflow'].map((t) => [t, push(t)]);
     for (const [t, f] of subs) bus.on(t, f);
     push('hello')({ version: VERSION });
     const keep = setInterval(() => res.write(': keep\n\n'), 25000);
@@ -799,6 +817,40 @@ async function api(req, res, url) {
     try { return send(res, 200, await indexDesigns(mm[1], (await readBody(req)).link || null)); } catch (e) { return send(res, 400, { error: e.message }); }
   }
   if ((mm = p.match(/^\/api\/brands\/([a-z0-9-]+)\/thumbs$/)) && m === 'POST') return send(res, 200, await libraryThumbs(mm[1], (await readBody(req)).items));
+  // where every part of an email came from: layout, rows, pictures, prices
+  if ((mm = p.match(/^\/api\/emails\/([a-z0-9-]+)\/([A-Za-z0-9_.-]+)\/sources$/)) && m === 'GET') return send(res, 200, sourcesOf(mm[1], mm[2]));
+  // a lead's board: what the studio found for it, with where; you pick what the emails may use
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) {
+    if (m === 'GET') return send(res, 200, getBoard(mm[1], mm[2]));
+    if (m === 'POST') return send(res, 200, await addToBoard(mm[1], mm[2], await readBody(req)));
+  }
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/gather$/)) && m === 'POST') {
+    const r = await gatherBoard(mm[1], mm[2], { readLead });
+    bus.emit('inspo', { ws: mm[1], lead: mm[2] });
+    return send(res, 200, r);
+  }
+  // workflows: the library, what you installed, runs
+  if (p === '/api/workflows' && m === 'GET') return send(res, 200, workflowLibrary());
+  if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)$/)) && m === 'GET') return send(res, 200, getRun(mm[1]));
+  if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)\/(continue|skip|stop|retry|pomelli)$/)) && m === 'POST') return send(res, 200, await runAction(mm[1], mm[2]));
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/install$/)) && m === 'POST') return send(res, 200, installWorkflow(mm[1]));
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/run$/)) && m === 'POST') return send(res, 200, await startRun(mm[1], (await readBody(req)).inputs || {}));
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)$/)) && m === 'PUT') return send(res, 200, tuneWorkflow(mm[1], await readBody(req)));
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)$/)) && m === 'DELETE') return send(res, 200, uninstallWorkflow(mm[1]));
+  // Pomelli: the brief to paste, Pomelli opened in the browser, and every picture downloaded meanwhile brought onto the board
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/pomelli$/))) {
+    const [, ws, lead] = mm;
+    if (m === 'DELETE') return send(res, 200, stopWatch(ws, lead));
+    if (m === 'GET') return send(res, 200, { brief: pomelliBrief(ws, lead, Object.fromEntries(url.searchParams)), url: POMELLI_URL });
+    return send(res, 200, startPomelli(ws, lead, await readBody(req)));
+  }
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/open$/)) && m === 'POST') {
+    return send(res, 200, { opened: openFolder(mm[1], mm[2]) });
+  }
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/(i\d+)$/)) && ['PUT', 'DELETE'].includes(m)) {
+    const body = m === 'PUT' ? await readBody(req) : { remove: true };
+    return send(res, 200, changeBoard(mm[1], mm[2], mm[3], body));
+  }
   // the floating card's actions
   if ((mm = p.match(/^\/api\/emails\/([a-z0-9-]+)\/([A-Za-z0-9_.-]+)\/assets$/)) && m === 'POST') {
     const a = await (await tool('assets')).collectAssets(mm[1], mm[2]);
@@ -869,6 +921,8 @@ async function api(req, res, url) {
       return send(res, 200, { ...sendChat({ id: mm[1], text: held.text, page: held.page, context: held.context, files }), display: held.text });
     }
     const r = await startLead({ url: held.lead.url, settings: b.settings || {}, text: held.text, figma: held.lead.figma || [] });
+    // the lead's board fills while Claude writes the briefs: the builds that follow take the pictures picked on it
+    gatherBoard(r.workspace.slug, r.prospect.slug, { readLead }).then(() => bus.emit('inspo', { ws: r.workspace.slug, lead: r.prospect.slug })).catch(() => {});
     held.done({ state: 'started', name: r.prospect.name, workspace: r.workspace, prospect: r.prospect, make: r.make, go: r.go, settings: b.settings || {} });
     return send(res, 200, { ...sendChat({ id: mm[1], text: r.display, page: held.page, context: held.context, files, hidden: r.hidden, lead: false, auto: true }), display: r.display, workspace: r.workspace, prospect: r.prospect });
   }
@@ -1115,6 +1169,14 @@ const server = createServer(async (req, res) => {
       if (f && /\.html$/i.test(f) && existsSync(f)) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': "sandbox; default-src 'none'; img-src https: data:; style-src 'unsafe-inline' https:; font-src https: data:", 'cache-control': 'no-cache' }); return res.end(readFileSync(f)); }
       return serveFile(res, f);
     }
+    if (url.pathname.startsWith('/inspo/')) {
+      // a lead board's pictures: brands/<workspace>/prospects/<lead>.board/<file>; an SVG logo is shown, never run
+      const m = url.pathname.match(/^\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/([^/]+)$/);
+      let f = null;
+      try { f = m ? boardFile(m[1], m[2], decodeURIComponent(m[3])) : null; } catch {}
+      if (f && /\.svg$/i.test(f)) { res.writeHead(200, { 'content-type': 'image/svg+xml', 'content-security-policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff' }); return res.end(readFileSync(f)); }
+      return serveFile(res, f && !/index\.json$/.test(f) ? f : null);
+    }
     if (url.pathname.startsWith('/thumbs/')) {
       // previews only: brands/<brand>/thumbs/<file>.png
       const m = url.pathname.match(/^\/thumbs\/([a-z0-9-]+)\/([A-Za-z0-9-]+\.png)$/);
@@ -1180,6 +1242,7 @@ recover();
 startScheduler();
 initChat({ port, events: bus });
 initLead({ createBrand });
+initWorkflows({ bus, startLead, readLead, sendChat, gatherBoard, pomelliBrief, watchState, stopWatch, boardSummary, openFolder, startPomelli });
 initHelp({ events: bus });
 startSlack({ events: bus, hooks: { addBriefs, addPasted } });
 const addr = `http://localhost:${port}`;

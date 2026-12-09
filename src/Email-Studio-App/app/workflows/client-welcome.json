@@ -1,0 +1,18 @@
+{
+  "id": "client-welcome",
+  "name": "New client: welcome series",
+  "summary": "Adds a client the studio doesn't know yet, gathers its pictures, lets you pick, then Claude plans a 3-email welcome series and waits for your go before building.",
+  "art": "welcome",
+  "for": "client",
+  "uses": ["website", "claude"],
+  "inputs": [
+    { "key": "url", "label": "The client's website", "kind": "url", "required": true },
+    { "key": "from", "label": "Start layouts from", "kind": "brand" }
+  ],
+  "steps": [
+    { "id": "lead", "kind": "lead", "label": "Read the website and add the client", "settings": { "kind": "client", "make": "welcome", "count": 3, "research": false, "copy": "draft", "go": "plan" } },
+    { "id": "board", "kind": "board", "label": "Gather its pictures, with where each came from" },
+    { "id": "pick", "kind": "pick", "label": "Pick what the emails may use" },
+    { "id": "claude", "kind": "claude", "label": "Claude plans the series (you give the go)" }
+  ]
+}

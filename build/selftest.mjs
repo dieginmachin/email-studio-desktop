@@ -1,7 +1,7 @@
 // Self-tests (no AI, no Figma, no usage; more brief and product tests in build/test-brief.mjs): brief parsing, then the whole pipeline against a stand-in Asana and a
 // stand-in `claude`, through the real server's API. Run: node build/selftest.mjs   (package.mjs runs it too)
 import { execFile, spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -248,7 +248,7 @@ await t('reads briefs in linked ClickUp docs, and every client comment: replies,
     const st = mkdtempSync(join(tmpdir(), 'es-comments-'));
     try {
       cpSync(join(APP, 'studio-template'), st, { recursive: true });
-      const { mkdirSync, writeFileSync } = await import('node:fs');
+      const fs0 = await import('node:fs'); const { mkdirSync, writeFileSync } = fs0;
       mkdirSync(join(st, 'brands', 'acme', 'emails', 'T1'), { recursive: true });
       mkdirSync(join(st, 'secrets'), { recursive: true });
       writeFileSync(join(st, 'brands', 'acme', 'brand.json'), JSON.stringify({ name: 'Acme', slug: 'acme', pm: { tool: 'clickup', clickup: { listId: 'L1' } }, figma: { fileKey: 'F1' } }));
@@ -352,7 +352,7 @@ await t('Monday: boards, columns, items (two pages) in the task shape, updates w
     // the one write path (the app's "Send to designer"): an update on the item, then the status column by its label id
     const st = mkdtempSync(join(tmpdir(), 'es-monday-'));
     try {
-      const { mkdirSync, writeFileSync } = await import('node:fs');
+      const fs0 = await import('node:fs'); const { mkdirSync, writeFileSync } = fs0;
       mkdirSync(join(st, 'secrets'), { recursive: true });
       writeFileSync(join(st, 'CLAUDE.md'), '');
       writeFileSync(join(st, 'secrets', 'connections.json'), JSON.stringify({ monday: { token: 'test-token' } }));
@@ -910,6 +910,20 @@ try {
     await call('/api/connections/klaviyo', 'DELETE');
     assert.ok(!(await call('/api/setup')).connections.klaviyo.set);
   });
+  await t('Organize: briefs that are not built yet are listed and move with their prospect', async () => {
+    const ws = await call('/api/organize', 'POST', { action: 'create', name: 'Test Leads', prospects: true });
+    const ws2 = await call('/api/organize', 'POST', { action: 'create', name: 'Test Leads Two', prospects: true });
+    const a = ws.created, b = ws2.created;
+    const r = await call(`/api/brands/${a}/briefs`, 'POST', { text: '**Brand:** Oven Demo — https://oven-demo.example/\n\nEmail: Welcome one', name: 'Prospects - "Oven Demo" Welcome one', fit: false });
+    const id = r.added[0];
+    const shown = (await call('/api/organize')).find((x) => x.slug === a);
+    assert.ok(shown.byProspect['Oven Demo']?.some((e) => e.id === id && e.notBuilt), 'the unbuilt brief is listed under its prospect');
+    const dry = await call('/api/organize', 'POST', { action: 'move', from: a, to: b, prospect: 'Oven Demo', dryRun: true });
+    assert.deepEqual(dry.emails.map((e) => e.id), [id]);
+    const moved = await call('/api/organize', 'POST', { action: 'move', from: a, to: b, prospect: 'Oven Demo' });
+    assert.equal(moved.moved.briefs, 1);
+    assert.ok((await call('/api/organize')).find((x) => x.slug === b).byProspect['Oven Demo']);
+  });
   await t('A new brand in the chat: a website the studio doesn’t know raises a setup card first, and known ones are named for Claude', async () => {
     const L = await import(pathToFileURL(join(APP, 'server', 'lib', 'lead.mjs')).href);
     // links: a brand's site, never Figma, boards, social, an email address or a file name
@@ -936,12 +950,59 @@ try {
     assert.equal(sk.display, 'Make 3 emails for https://fresh-pasta-demo.mx/');
     await assert.rejects(call(`/api/lead/${held.id}/start`, 'POST', {}), /already used/);
   });
+  await t('Lead board and sources: pictures with where they came from, picks, and an email’s sources', async () => {
+    const ws = (await call('/api/organize', 'POST', { action: 'create', name: 'Board Leads', prospects: true })).created;
+    mkdirSync(join(studio, 'brands', ws, 'prospects'), { recursive: true });
+    writeFileSync(join(studio, 'brands', ws, 'prospects', 'oven-board.json'), JSON.stringify({ slug: 'oven-board', name: 'Oven Board', website: 'https://oven-board.example/', colours: [{ value: '#aa3322' }], products: [{ name: 'Sourdough loaf', price: '$9' }] }));
+    const png = Buffer.alloc(3000, 7).toString('base64');
+    const b = await call(`/api/inspo/${ws}/oven-board`, 'POST', { items: [{ name: 'shop.png', title: 'The shop', kind: 'upload', data: png }, { name: 'ref.png', kind: 'reference', data: png }] });
+    assert.equal(b.items.length, 2);
+    const up = b.items.find((x) => x.kind === 'upload'), ref = b.items.find((x) => x.kind === 'reference');
+    assert.ok(up.pick && up.usable && up.url.startsWith(`/inspo/${ws}/oven-board/`), 'a picture you add goes into the emails');
+    assert.ok(!ref.pick && !ref.usable, 'a reference design is inspiration only');
+    assert.equal((await fetch(base + up.url)).status, 200);
+    assert.equal((await fetch(base + `/inspo/${ws}/oven-board/index.json`)).status, 404, 'the index is not served');
+    const off = await call(`/api/inspo/${ws}/oven-board/${up.id}`, 'PUT', { pick: false });
+    assert.equal(off.items.find((x) => x.id === up.id).pick, false);
+    assert.equal((await call(`/api/inspo/${ws}/oven-board/${ref.id}`, 'PUT', { pick: true })).items.find((x) => x.id === ref.id).pick, false, 'a reference can never be picked');
+    const brief = await call(`/api/inspo/${ws}/oven-board/pomelli?count=5`);
+    assert.match(brief.brief, /Make 5 images for Oven Board/);
+    assert.match(brief.brief, /#aa3322/);
+    assert.match(brief.brief, /Sourdough loaf/);
+    assert.equal((await call(`/api/inspo/${ws}/oven-board/${ref.id}`, 'DELETE')).items.length, 1);
+    // an email that was never built has no sources; a built one lists its rows
+    const none = await call(`/api/emails/${ws}/nope-1/sources`);
+    assert.equal(none.built, false);
+  });
+
+  await t('Workflows: the library installs, its steps can be changed, and a run stops cleanly when a step fails', async () => {
+    const lib = await call('/api/workflows');
+    assert.ok(['lead-pitch', 'lead-board', 'client-welcome'].every((id) => lib.library.some((w) => w.id === id)));
+    for (const w of lib.library) for (const st of w.steps) assert.ok(['lead', 'board', 'pomelli', 'pick', 'claude', 'pinterest'].includes(st.kind), `${w.id}: ${st.kind} is a step the runner knows`);
+    await assert.rejects(call('/api/workflows/lead-board/run', 'POST', { inputs: { url: 'x.example' } }), /Install/);
+    const inst = await call('/api/workflows/lead-board/install', 'POST', {});
+    assert.ok(inst.installed.some((w) => w.id === 'lead-board'));
+    const tuned = await call('/api/workflows/lead-board', 'PUT', { off: ['pomelli', 'lead'], settings: { pomelli: { count: 8 } } });
+    const w = tuned.installed.find((x) => x.id === 'lead-board');
+    assert.equal(w.steps.find((x) => x.id === 'pomelli').off, true);
+    assert.ok(!w.steps.find((x) => x.id === 'lead').off, 'the first step cannot be turned off');
+    await assert.rejects(call('/api/workflows/lead-board/run', 'POST', { inputs: {} }), /needed/);
+    const run = await call('/api/workflows/lead-board/run', 'POST', { inputs: { url: 'http://127.0.0.1:9/' } });
+    assert.ok(!run.steps.some((x) => x.kind === 'pomelli'), 'a step turned off is left out of the run');
+    let r = run;
+    for (let i = 0; i < 60 && !['failed', 'done'].includes(r.state); i++) { await new Promise((ok) => setTimeout(ok, 500)); r = await call(`/api/workflows/runs/${run.id}`); }
+    assert.equal(r.state, 'failed');
+    assert.ok(r.steps[0].error, 'the failed step says why');
+    assert.equal((await call(`/api/workflows/runs/${run.id}/stop`, 'POST', {})).state, 'stopped');
+    assert.ok(!(await call('/api/workflows/lead-board', 'DELETE')).installed.some((x) => x.id === 'lead-board'));
+  });
+
   await t('What’s new: the newest entry is this version, and every entry says what changed and leads somewhere real', async () => {
     const { NEWS } = await import(pathToFileURL(join(APP, 'gui', 'whatsnew.js')).href);
     const product = JSON.parse(readFileSync(join(BUILD, 'product.json'), 'utf8'));
     assert.equal(NEWS[0].version, product.version, 'add an entry to NEWS in gui/whatsnew.js for this release');
     const help = readFileSync(join(APP, 'gui', 'help.js'), 'utf8');
-    const pages = ['activity', 'references', 'help', 'settings', 'brands', 'metrics', 'overview', 'review'];
+    const pages = ['activity', 'references', 'help', 'settings', 'brands', 'metrics', 'overview', 'review', 'workflows'];
     for (const n of NEWS) {
       assert.ok(n.headline && n.items.length, `v${n.version} has a headline and entries`);
       for (const it of n.items) {

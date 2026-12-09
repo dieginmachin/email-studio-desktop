@@ -94,7 +94,7 @@ export function viewOverview(main, X, nav) {
   reviewHooks.ask = (text, item) => chatSay(text, { item });
   reviewHooks.changed = () => { O.tasks = {}; O.sig = ''; load(); };
   reviewHooks.full = (brand, id) => O.nav?.review(`studio:${brand}/${id}`);
-  dockChat(O.dock, { stage: true, empty: () => O.hello, onState: ({ active }) => { if (O.talking === !!active) return; O.talking = !!active; O.root.classList.toggle('talking', O.talking); } });
+  dockChat(O.dock, { stage: true, empty: () => O.hello, onState: ({ active }) => { if (O.talking === !!active) return; O.talking = !!active; O.peek = false; if (O.data) drawFocus(); O.root.classList.toggle('talking', O.talking); } });
   load();
   if (!O.tick) O.tick = setInterval(tickLive, 1000);
   if (!O.canvas) X.api('/api/canvas').then((d) => (O.canvas = d)).catch(() => {});
@@ -295,7 +295,7 @@ function drawFocus() {
   const swap = O.entered && sig !== O.bodySig; O.bodySig = sig;
   // a new task comes in from the side it was asked from (next from the right, previous from the left)
   const turned = O.entered && O.cardKey && O.cardKey !== key; O.cardKey = key;
-  O.focusEl.className = `hm-focus${open ? ' open' : ''}${turned ? ` turn-${O.dir < 0 ? 'prev' : 'next'}` : ''}`;
+  O.focusEl.className = `hm-focus${open ? ' open' : ''}${O.peek ? ' peek' : ''}${turned ? ` turn-${O.dir < 0 ? 'prev' : 'next'}` : ''}`;
   O.dir = 0;
   const hops = route(e, tk), moves = deck(h, e, tk), done = e.track.states.filter((s) => s === 'done').length;
   const mins = hops.reduce((n, x) => n + (x.who === 'claude' ? x.ms || 0 : 0), 0), clicks = hops.filter((x) => x.who === 'you').length;
@@ -308,9 +308,11 @@ function drawFocus() {
           q.length > 1 && i >= 0 ? h('span', { class: 'hf-nav' },
             h('button', { class: 'icon', 'data-act': 'nav', 'data-d': '-1', 'aria-label': 'Previous task', title: 'Previous task (←)' }, '‹'),
             h('span', { class: 'hf-count' }, `${i + 1} of ${q.length}`),
-            h('button', { class: 'icon', 'data-act': 'nav', 'data-d': '1', 'aria-label': 'Next task', title: 'Next task (→)' }, '›')) : null),
+            h('button', { class: 'icon', 'data-act': 'nav', 'data-d': '1', 'aria-label': 'Next task', title: 'Next task (→)' }, '›')) : null,
+          // while you talk to Claude the card folds to one line; this opens it again
+          h('button', { class: 'hf-peek', 'data-act': 'peek', 'aria-expanded': String(!!O.peek), title: O.peek ? 'Fold the card to one line while you chat' : 'Show the whole card' }, O.peek ? 'Less' : 'More')),
         h('h2', {}, short(e.title, e.brandName), e.version ? h('span', { class: 'hf-v' }, `v${e.version}`) : null),
-        e.maker ? h('div', { class: 'hf-made' }, makerBadge(h, e.maker, { small: true }), copyTag(h, e.maker.copy), fo?.open.length ? h('span', { class: `tag ${fo.open.some((x) => x.sev === 'HIGH') ? 'bad' : 'warn'}` }, `${plural(fo.open.length, 'call')} open`) : null) : null,
+        e.maker ? h('div', { class: 'hf-made' }, makerBadge(h, e.maker, { small: true }), copyTag(h, e.maker.copy), e.version ? h('button', { class: 'hf-src', 'data-act': 'sources', 'data-brand': e.brand, 'data-id': e.id, title: 'The layout it borrowed, each picture with the page it was found on' }, 'Sources') : null, fo?.open.length ? h('span', { class: `tag ${fo.open.some((x) => x.sev === 'HIGH') ? 'bad' : 'warn'}` }, `${plural(fo.open.length, 'call')} open`) : null) : null,
         h('p', { class: 'hf-now' }, nextLine(h, e)))),
     // the route: six small dots for where it is, then only what is left, hop by hop
     h('div', { class: 'hf-route' },
@@ -535,6 +537,8 @@ async function onClick(ev) {
   const key = brand ? `${brand}/${id}` : null;
   if (act === 'select') return select(key);
   if (act === 'step') { O.step = t.dataset.k; O.detail = true; return drawFocus(); }
+  if (act === 'sources') return O.X.openSources?.(t.dataset.brand, t.dataset.id);
+  if (act === 'peek') { O.peek = !O.peek; return drawFocus(); }
   if (act === 'fold') { O.detail = !O.detail; if (!O.detail) O.step = null; return drawFocus(); }
   if (act === 'layouts') { O.step = 'layout'; O.detail = true; return drawFocus(); }
   if (act === 'watch') { O.step = 'design'; O.detail = true; return drawFocus(); }

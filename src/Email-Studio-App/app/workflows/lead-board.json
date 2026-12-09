@@ -1,0 +1,18 @@
+{
+  "id": "lead-board",
+  "name": "Lead mood board",
+  "summary": "Just the pictures: the lead's website, products and about page, plus 4 to 8 Pomelli images, on one board with where each came from, and its folder opened for Pinterest. No Claude, no builds.",
+  "art": "board",
+  "for": "lead",
+  "uses": ["website", "pomelli"],
+  "inputs": [
+    { "key": "url", "label": "The lead's website", "kind": "url", "required": true },
+    { "key": "idea", "label": "Idea for the images (optional)", "kind": "text" }
+  ],
+  "steps": [
+    { "id": "lead", "kind": "lead", "label": "Read the website and file the lead", "settings": { "kind": "lead", "make": "one", "count": 0, "research": false, "copy": "draft", "go": "plan", "quiet": true } },
+    { "id": "board", "kind": "board", "label": "Gather its pictures, with where each came from" },
+    { "id": "pomelli", "kind": "pomelli", "label": "Make images in Pomelli", "settings": { "count": 6 } },
+    { "id": "pinterest", "kind": "pinterest", "label": "Open the folder for a Pinterest board", "settings": { "open": true } }
+  ]
+}

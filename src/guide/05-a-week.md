@@ -109,6 +109,14 @@ opens over what you were doing:
 Jobs run one at a time. Several builds asked for together simply wait in line; there is no separate Batches page any
 more.
 
+## Where it came from
+Every built email can show where each part came from: "Sources" on the Next up card, or "Where it came from" in the
+reviewer. It lists the layout it borrowed (with the rows taken from it), every picture with the page it was found
+on and the rows that show it (AI pictures are marked), and every price or offer with the page that says it. A
+picture with no page, or a price marked "no page", is the one to check before it goes out.
+
+While you chat with Claude, the Next up card folds to one line so the conversation has the room; "More" opens it.
+
 ## Review
 **Review** opens the panel: the preview, the verdict, the gate's checks, the card, the report.
 

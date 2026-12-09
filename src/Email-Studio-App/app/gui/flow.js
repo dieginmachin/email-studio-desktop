@@ -242,6 +242,7 @@ async function refreshCard(reset = false) {
   m.c = fresh(m.c);
   let files;
   try { files = await X.api(`/api/emails/${m.c.brand}/${m.c.id}`); } catch { files = {}; }
+  try { files.sources = await X.api(`/api/emails/${m.c.brand}/${m.c.id}/sources`); } catch { files.sources = null; }
   if (F.card !== m) return;
   // live events from other emails (and repeats of this one) must not redraw an unchanged card: it made it blink
   // what you're looking at counts too (tab, version, focus, open panels): skip DOM nodes and the previous data
@@ -401,10 +402,19 @@ function designSide(m) {
             h('div', { class: 'meta' }, [r.from ? `from ${r.from}` : null, r.asset ? `photo: ${String(r.asset).replace(/^images\//, '')}` : null].filter(Boolean).join(' • '))));
       })) : h('p', { class: 'meta cx-pad' }, 'The maker didn’t log its rows for this version: the full note is in the dossier.'),
       dz.summary ? h('details', { class: 'cx-more' }, h('summary', {}, 'The maker’s note'), String(dz.summary).split(/\n\s*\n/).map((t) => h('p', {}, t))) : null),
+    sourcesCard(m),
     h('details', { class: 'ui-card cx-alt', open: m.altOpen || null, ontoggle: (e) => (m.altOpen = e.target.open) },
       h('summary', { class: 'card-h' }, h('span', {}, 'Try another layout'), h('span', { class: 'meta' }, 'rebuilds from a different approved email')),
       h('div', { class: 'cx-pad' }, designTab(m))),
   ];
+}
+
+// ---- where it came from: the layout it borrowed, each picture with the page it was found on and the rows that show it,
+// every price or offer with the page that says it ---------------------------------------------------------------------------
+function sourcesCard(m) {
+  const s = m.files?.sources;
+  if (!s?.built) return null;
+  return X.h('section', { class: 'ui-card src' }, sourcesBody(X, s, m.c.brand));
 }
 
 function footer(m) {

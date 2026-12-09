@@ -1,7 +1,25 @@
 EMAIL STUDIO: CHANGELOG
 Free updates for every 1.x buyer. Your studio (brands, rule books, libraries, emails, settings) is kept when you update.
 
-v1.2.2 ({{DATE}}): New brands from the chat, the activity command, wireframes, the Help center, What's new
+v1.2.2 ({{DATE}}): New brands from the chat, workflows, where every picture came from, the activity command, wireframes, the Help center, What's new
+- Workflows (in the menu): recipes you install once and run with one form. Every step says who does it: the app (no
+  AI), you, or Claude. A run goes on by itself and stops at your steps with the one button you need. Three come
+  with the app: "New lead: pictures, Pomelli and 3 concepts", "Lead mood board" (no Claude) and "New client: welcome
+  series" (Claude plans, you give the go). On your copy you can turn steps off and change the numbers.
+- Where it came from: every built email shows the layout it borrowed and which rows, every picture with the page
+  it was found on and the rows that show it (AI pictures marked), and every price or offer with the page that says
+  it. Open it from "Sources" on the Next up card or "Where it came from" in the reviewer.
+- A lead's board: the pictures the studio found for a lead (website, products, about page, the reference designs
+  it starts from, what Claude found online while researching, Pomelli images, files you drop), each with where it
+  came from. Pick which ones the emails may use: the next build gets exactly those, and nothing from another brand.
+  "Open folder for Pinterest" opens it in Finder to drag onto a Pinterest board.
+- Pomelli: it has no connector, so it runs in your browser. The app writes the image brief from the lead's card
+  (products, colours, voice), copies it, opens Pomelli and watches your Downloads folder: every picture you
+  download in the next half hour lands on the board as a Pomelli image.
+- While you chat, the Next up card folds to one line (More opens it).
+- Fixed: moving a lead's emails to another workspace left behind the briefs that weren't built yet.
+- Fixed: a card in a chat answer showed only an id when its email had moved; it now follows the email, and a card
+  for an email that no longer exists isn't drawn.
 - A brand the studio doesn't know, straight from the chat. Paste a website that isn't one of your brands or leads and
   a setup card comes first, before Claude is asked anything (no usage). It shows the brand as the app just read it
   from its site: logo, colours, font, language, products with real prices, offers on the page, and its own story

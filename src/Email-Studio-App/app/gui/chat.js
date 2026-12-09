@@ -16,7 +16,7 @@ import { leadCard } from './lead.js';
 let X = null;
 const C = {
   dockHost: null, dockOpts: null, open: false, wide: false, list: [], chat: null, live: '', tools: [], running: false, history: false, draft: '',
-  skipLead: new Set(), spotting: false,
+  skipLead: new Set(), spotting: false, missing: new Set(), checked: new Set(),
   ctx: [], files: [], histQ: '', histAll: false, index: null, indexAt: 0, indexing: null, tray: { mode: '', items: [], sel: 0, label: '' }, thumbs: {}, fits: {}, refN: 0,
 };
 const V = { area: null, tray: null, chips: null, acts: null }; // the composer's live parts: updated in place, never rebuilt while you type
@@ -85,6 +85,8 @@ const host = () => (docked() ? C.dockHost : root);
 export function dockChat(el, opts = null) { C.dockOpts = opts || C.dockOpts; if (C.dockHost === el && el.firstChild) return; C.dockHost = el; render(); }
 export function undockChat() { const was = C.dockHost; C.dockHost = null; C.dockOpts = null; if (was) X.put(was); render(); }
 
+// from another screen (a workflow's Claude step): that chat, opened
+export async function showChat(id) { await openChat(id); toggle(true); }
 export function toggle(open = !C.open) {
   if (docked() && open) { C.open = false; document.body.classList.remove('with-claude'); render(); setTimeout(() => { C.dockHost.querySelector('textarea')?.focus(); C.dockHost.scrollIntoView({ block: 'nearest' }); }, 30); return; }
   C.open = open;
@@ -689,6 +691,7 @@ function refsFor(tools, text) {
   const seen = new Set(), out = [];
   for (const r of [...(tools || []).map((t) => t.ref).filter((r) => r?.kind === 'email'), ...refsOf(text)]) {
     const k = `${r.brand}/${r.id}`;
+    if (C.missing.has(k)) continue; // looked up again and not in the studio any more (moved, merged or removed): no empty card
     if (seen.has(k)) { if (r.job) out.find((x) => `${x.brand}/${x.id}` === k).job = r.job; continue; }
     seen.add(k);
     out.push({ ...r });
@@ -698,8 +701,13 @@ function refsFor(tools, text) {
 // the design itself, in the conversation: picture, where it stands, what the studio is doing to it now, its one action
 function designCard(r, i) {
   const h = X.h;
-  const e = emailOf(r.brand, r.id);
   const key = `${r.brand}/${r.id}`;
+  // moved to another brand since the answer was written: the same id, found under its new brand
+  const e = emailOf(r.brand, r.id) || C.index?.emails.find((x) => x.id === r.id) || null;
+  if (!e && !C.checked.has(key)) {
+    C.checked.add(key);
+    loadIndex(true).then(() => { if (!emailOf(r.brand, r.id) && !C.index?.emails.some((x) => x.id === r.id)) C.missing.add(key); render(); });
+  }
   if (!e) return h('div', { class: 'cx-card ghost', 'data-ref': key, style: { '--i': i } }, h('span', { class: 'cx-pic none' }, glyph('email')), h('div', { class: 'cx-card-b' }, h('b', {}, r.id), h('span', { class: 'cx-card-m' }, r.brand)));
   const st = STAGE[e.stage] || ['', ''];
   const act = e.stage === 'review' ? ['review', 'Review'] : e.stage === 'ready' ? ['build', 'Build'] : ['open', 'Open'];

@@ -1,0 +1,21 @@
+{
+  "id": "lead-pitch",
+  "name": "New lead: pictures, Pomelli and 3 concepts",
+  "summary": "Reads the lead's website, gathers its pictures with where each came from, makes 4 to 8 images in Pomelli, lets you pick, then Claude writes and builds 3 campaign concepts from your picks.",
+  "art": "pitch",
+  "for": "lead",
+  "uses": ["website", "pomelli", "claude", "builds"],
+  "inputs": [
+    { "key": "url", "label": "The lead's website", "kind": "url", "required": true },
+    { "key": "idea", "label": "Idea for the images (optional)", "kind": "text" },
+    { "key": "from", "label": "Start layouts from", "kind": "brand" }
+  ],
+  "steps": [
+    { "id": "lead", "kind": "lead", "label": "Read the website and file the lead", "settings": { "kind": "lead", "make": "concepts", "count": 3, "research": true, "copy": "draft", "go": "build" } },
+    { "id": "board", "kind": "board", "label": "Gather its pictures, with where each came from" },
+    { "id": "pomelli", "kind": "pomelli", "label": "Make images in Pomelli", "settings": { "count": 6 } },
+    { "id": "pick", "kind": "pick", "label": "Pick what the emails may use" },
+    { "id": "claude", "kind": "claude", "label": "Claude researches, writes the briefs and builds" },
+    { "id": "pinterest", "kind": "pinterest", "label": "Folder ready for a Pinterest board", "settings": { "open": false } }
+  ]
+}

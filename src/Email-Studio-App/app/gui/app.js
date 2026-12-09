@@ -5,6 +5,8 @@ import { viewBrandsCanvas } from './brands.js';
 import { viewReferences } from './refs.js';
 import { helpEvent, viewHelp as viewHelpCenter } from './help.js';
 import { initWhatsNew, newsCard } from './whatsnew.js';
+import { boardEvent, initBoard } from './inspo.js';
+import { viewWorkflows, workflowEvent } from './workflows.js';
 import { activityEvent, activityRefresh, initActivity, openActivity, sideCard } from './activity.js';
 import { initChat, chatEvent, askClaude, toggle as toggleClaude } from './chat.js';
 // the Review Desk (an iframe in the card) asks Claude about a finding: the chat opens here with it
@@ -188,6 +190,8 @@ function connect() {
   es.addEventListener('email', () => soon(refresh));
   es.addEventListener('chat', (e) => chatEvent(JSON.parse(e.data)));
   es.addEventListener('help', (e) => helpEvent(JSON.parse(e.data)));
+  es.addEventListener('workflow', () => workflowEvent());
+  es.addEventListener('inspo', (e) => { let d = null; try { d = JSON.parse(e.data); } catch {} boardEvent(d); });
   es.addEventListener('slack', async () => { await loadSlack(CANVAS); soon(refresh); });
   es.addEventListener('batch', () => { activityEvent('job'); soon(refresh); });
   // the activity command follows everything that moves
@@ -303,7 +307,7 @@ window.addEventListener('keydown', (e) => {
   if (!S.setup?.settings?.setupDone) return;
   const box = e.target.closest?.('input, textarea, select, [contenteditable]');
   if (box) { if (!box.closest('.cl-panel')) box.blur(); return; }
-  const onTop = !!document.querySelector('.wn-back, .ac-back, .hc-tour, .cv-modal, .rw-modal, .fc-wrap:not(.embed), .vx-wrap, .drawer, dialog[open], #claude.open');
+  const onTop = !!document.querySelector('.wn-back, .ib-back, .ac-back, .hc-tour, .cv-modal, .rw-modal, .fc-wrap:not(.embed), .vx-wrap, .drawer, dialog[open], #claude.open');
   // after every other listener had its turn: if none of them used this Esc, it means "back"
   setTimeout(() => {
     if (onTop || e.defaultPrevented) return;
@@ -321,10 +325,10 @@ async function refresh() {
 
 // Activity is not a page: it is the activity command (activity.js), the card in the menu that opens over any page.
 // Home, Studio, Batches, Tasks, Review and the Review Desk are one page now: Design (its tabs: Review, Pipeline, Tasks). The old names still work everywhere (go('studio') opens Design › Pipeline).
-const VIEWS = { design: 'Studio', brands: 'Brands', references: 'References', settings: 'Settings', metrics: 'Usage', help: 'Help' };
+const VIEWS = { design: 'Studio', brands: 'Brands', references: 'References', workflows: 'Workflows', settings: 'Settings', metrics: 'Usage', help: 'Help' };
 // the menu, and the only navigation: where the work is (Studio = the chat and the tasks, Review), then what it runs on.
 // Usage and Help sit at the bottom as two quiet links.
-const NAV = [['studio', 'Studio', '✳'], ['review', 'Review', '◫'], ['brands', 'Brands', '◈'], ['references', 'References', '❖'], ['settings', 'Settings', '⚙']];
+const NAV = [['studio', 'Studio', '✳'], ['review', 'Review', '◫'], ['brands', 'Brands', '◈'], ['references', 'References', '❖'], ['workflows', 'Workflows', '⟳'], ['settings', 'Settings', '⚙']];
 const INTO_DESIGN = { overview: 'overview', studio: 'pipeline', canvas: 'pipeline', week: 'pipeline', tasks: 'brief', brief: 'brief', save: 'save', review: 'review', desk: 'review', requests: 'review' };
 
 function renderShell() {
@@ -359,7 +363,7 @@ function renderShell() {
   const main = h('main', { class: 'main' });
   $app.className = '';
   put($app, h('div', { class: 'shell' }, side, h('div', { class: 'main-wrap' }, bars, main)));
-  ({ design: (m) => viewDesign(m, CANVAS), requests: viewRequests, activity: viewActivity, brands: viewBrands, references: (m) => viewReferences(m, CANVAS), settings: viewSettings, metrics: viewMetrics, help: (m) => viewHelpCenter(m, CANVAS) })[S.view](main);
+  ({ design: (m) => viewDesign(m, CANVAS), requests: viewRequests, activity: viewActivity, brands: viewBrands, references: (m) => viewReferences(m, CANVAS), workflows: (m) => viewWorkflows(m, CANVAS), settings: viewSettings, metrics: viewMetrics, help: (m) => viewHelpCenter(m, CANVAS) })[S.view](main);
 }
 // what the canvas needs from the app (it lives in canvas.js)
 const CANVAS = {
@@ -393,6 +397,7 @@ const CANVAS = {
 };
 initActivity(CANVAS);
 initWhatsNew(CANVAS);
+initBoard(CANVAS);
 
 function go(v) {
   // what runs and what ran: the activity command, over whatever page is open
