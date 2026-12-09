@@ -910,6 +910,29 @@ try {
     await call('/api/connections/klaviyo', 'DELETE');
     assert.ok(!(await call('/api/setup')).connections.klaviyo.set);
   });
+  await t('Activity: one live picture of the studio (running, queue, watching, today, what waits on you) with a layout per email', async () => {
+    const a = await call('/api/activity');
+    for (const k of ['running', 'queue', 'held', 'chats', 'recent', 'needs', 'hours', 'days']) assert.ok(Array.isArray(a[k]), `${k} is a list`);
+    assert.equal(a.hours.length, 24);
+    assert.equal(a.days.length, 7);
+    assert.ok(a.watch.scheduler && 'enabled' in a.watch.scheduler && Array.isArray(a.watch.boards));
+    assert.ok(a.today.runs >= 1 && a.today.runs === a.today.done + a.today.failed + a.today.stopped, 'today adds up');
+    assert.equal(a.hours.reduce((n, x) => n + x.done + x.failed, 0), a.today.runs, 'the hours add up to today');
+    const j = a.recent[0];
+    assert.ok(j.id && j.type && j.title && typeof j.typicalMs === 'number' && Array.isArray(j.steps));
+    const withEmail = a.recent.find((x) => x.brand && x.target && x.wire);
+    assert.ok(withEmail, 'a job on an email carries what is known about its layout');
+    assert.ok(Array.isArray(withEmail.wire.rows) || 'kind' in withEmail.wire);
+    // the wireframe drawer: exact from rows, a likeness from type and length
+    const { wireBlocks } = await import(pathToFileURL(join(APP, 'gui', 'wire.js')).href);
+    const exact = wireBlocks({ rows: ['Logo Center', 'Hero', 'Title, Paragraph, Button', 'Product Split · 01', 'Product Split · 02', 'Footer (Image Gallery Wrapper)'] });
+    assert.deepEqual(exact, { blocks: ['logo', 'hero', 'text', 'split', 'splitR', 'gallery'], exact: true });
+    const like = wireBlocks({ patterns: ['Split hero', 'Product grid 2×2'], kind: 'Sale', length: 'Long' });
+    assert.equal(like.exact, false);
+    assert.deepEqual(like.blocks.slice(0, 3), ['logo', 'heroSplit', 'grid2']);
+    assert.equal(like.blocks.at(-1), 'footer');
+    assert.equal(like.blocks.length, 9);
+  });
   await t('Help center: the guide is served by chapter and section, and a question is answered from it as a stream', async () => {
     const g = await call('/api/help');
     assert.ok(g.chapters.length >= 13 && g.chapters[0].id === '00-start-here');

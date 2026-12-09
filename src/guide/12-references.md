@@ -58,6 +58,16 @@ Pick a reference and the right side shows its **dossier**: what it is, where it 
 its patterns, **what you can do with it and what you can't**, which emails were **built from it**, and other references
 of the same kind. **Open the original ↗** opens the Figma frame, the Klaviyo template or the library.
 
+## Wireframes
+Every design has a small wireframe: its layout as a picture, row by row (logo, wide picture, title and text, product
+grid, button, footer…). It shows under a reference's picture, so a card is never blank while a preview loads or when
+there is none, and next to every pattern name, so "Full-bleed hero" or "Product grid 2×2" is something you can see.
+The inspector lists the same rows in words.
+
+A wireframe is **exact** when the studio has read the design row by row (an email it built, or one studied in
+detail). Otherwise it is a **likeness** drawn from the design's hero type, kind of email and length, and the card
+says so. The same wireframes stand for emails in the Activity panel.
+
 ## Actions
 ⌘-click (Ctrl-click on Windows) or Shift-click picks several references.
 

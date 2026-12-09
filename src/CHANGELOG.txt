@@ -1,7 +1,18 @@
 EMAIL STUDIO: CHANGELOG
 Free updates for every 1.x buyer. Your studio (brands, rule books, libraries, emails, settings) is kept when you update.
 
-v1.2.2 ({{DATE}}): The Help center
+v1.2.2 ({{DATE}}): The Help center, the activity command, wireframes
+- Activity is now a command you reach from every page. The card in the menu shows what runs this second (the email
+  as a wireframe, its step, how far it is), what waits in line, when your boards are checked next, and today's runs
+  and usage. Click it and the Activity panel opens over the page you are on: Now (each thing in motion on its own
+  card, plus what is being watched), Up next (the queue in order, then what waits on you, most urgent first), Done
+  (with Retry on what failed), live numbers and two charts. "Everything caught" is a tab of the same panel.
+- Wireframes: every design has a small picture of its layout, row by row. It shows under every reference's picture
+  (a card is never blank), next to pattern names, in the inspector, and for every email in Activity. Exact when the
+  design was read row by row; otherwise a likeness from its hero type, kind and length, and it says which.
+- The Batches page, the batch bar above every page and "New batch" are gone. Several builds asked for together
+  wait in line like any other job. If a group of builds goes on hold (Claude's usage limit), Activity says so,
+  until when, and lets you carry on.
 - Help (bottom of the menu) is now a Help center, inside the app:
   - Ask: type a question in your own words. Matching parts of the guide show as you type (free), and Claude writes a
     short answer from the guide, with where it comes from, a tour to watch and the page to open.

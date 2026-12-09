@@ -4,7 +4,7 @@ import { waitingCount } from './flow.js';
 import { viewBrandsCanvas } from './brands.js';
 import { viewReferences } from './refs.js';
 import { helpEvent, viewHelp as viewHelpCenter } from './help.js';
-import { batchStrip, loadBatches, openNewBatch } from './batches.js';
+import { activityEvent, activityRefresh, initActivity, openActivity, sideCard } from './activity.js';
 import { initChat, chatEvent, askClaude, toggle as toggleClaude } from './chat.js';
 // the Review Desk (an iframe in the card) asks Claude about a finding: the chat opens here with it
 window.addEventListener('message', (ev) => {
@@ -126,7 +126,6 @@ async function loadSetup(fresh = false) {
   return S.setup;
 }
 async function loadLive() {
-  loadBatches(CANVAS).catch(() => {});
   const st = await api('/api/state');
   S.live = st;
   pulseSync(st);
@@ -189,7 +188,9 @@ function connect() {
   es.addEventListener('chat', (e) => chatEvent(JSON.parse(e.data)));
   es.addEventListener('help', (e) => helpEvent(JSON.parse(e.data)));
   es.addEventListener('slack', async () => { await loadSlack(CANVAS); soon(refresh); });
-  es.addEventListener('batch', async () => { await loadBatches(CANVAS); soon(refresh); });
+  es.addEventListener('batch', () => { activityEvent('job'); soon(refresh); });
+  // the activity command follows everything that moves
+  for (const n of ['job', 'step', 'feed', 'scheduler', 'email', 'slack', 'chat']) es.addEventListener(n, (e) => { let d = null; try { d = JSON.parse(e.data); } catch {} activityEvent(n, d); });
   // the Bouncer and the maker report each step: the Studio's rows and card follow them live
   es.addEventListener('step', () => soon(refresh));
   es.addEventListener('scheduler', (e) => {
@@ -221,15 +222,7 @@ function claudeState() {
   if (q.length) return { tone: 'run', head: `${q.length} waiting to run`, line: q[0].title || q[0].type };
   return { tone: 'ok', head: 'Live · in sync', line: last ? `${last.status === 'failed' ? 'Failed' : 'Last'}: ${last.title || last.type}` : 'Nothing has run yet', at: last?.endedAt || last?.createdAt };
 }
-function claudeLive() {
-  const st = claudeState();
-  const el = h('button', { class: `cl-live ${st.tone}`, title: `${st.head}\n${st.line}\nOpen Activity`, onclick: () => { designTab('activity'); go('design'); } },
-    h('span', { class: 'cl-dot', 'aria-hidden': 'true' }),
-    h('span', { class: 'cl-txt side-label' }, h('b', {}, st.head), h('span', {}, st.line), st.at ? h('span', { class: 'cl-at', 'data-at': st.at }, ago(st.at)) : null));
-  return el;
-}
-function drawClaudeLive() { document.querySelector('.cl-live')?.replaceWith(claudeLive()); }
-setInterval(() => { for (const e of document.querySelectorAll('.cl-at[data-at]')) e.textContent = ago(e.dataset.at); }, 30000);
+function drawClaudeLive() { activityRefresh(); }
 
 // ---- connections, always in view ----------------------------------------------------------------------------------------------
 // One dot per platform the studio runs on (Claude, Figma, the boards, Slack, the timer) at the bottom of the menu, on every
@@ -309,7 +302,7 @@ window.addEventListener('keydown', (e) => {
   if (!S.setup?.settings?.setupDone) return;
   const box = e.target.closest?.('input, textarea, select, [contenteditable]');
   if (box) { if (!box.closest('.cl-panel')) box.blur(); return; }
-  const onTop = !!document.querySelector('.cv-modal, .rw-modal, .fc-wrap:not(.embed), .vx-wrap, .drawer, dialog[open], #claude.open');
+  const onTop = !!document.querySelector('.ac-back, .hc-tour, .cv-modal, .rw-modal, .fc-wrap:not(.embed), .vx-wrap, .drawer, dialog[open], #claude.open');
   // after every other listener had its turn: if none of them used this Esc, it means "back"
   setTimeout(() => {
     if (onTop || e.defaultPrevented) return;
@@ -325,14 +318,13 @@ async function refresh() {
   renderShell();
 }
 
-// Activity lives inside Batches now ("Everything that ran"): one place for what runs
-// Home, Studio, Batches, Tasks, Review and the Review Desk are one page now: Design (its tabs: Review, Pipeline, Tasks,
-// Batches, Feed). The old names still work everywhere (go('studio') opens Design › Pipeline).
+// Activity is not a page: it is the activity command (activity.js), the card in the menu that opens over any page.
+// Home, Studio, Batches, Tasks, Review and the Review Desk are one page now: Design (its tabs: Review, Pipeline, Tasks). The old names still work everywhere (go('studio') opens Design › Pipeline).
 const VIEWS = { design: 'Studio', brands: 'Brands', references: 'References', settings: 'Settings', metrics: 'Usage', help: 'Help' };
 // the menu, and the only navigation: where the work is (Studio = the chat and the tasks, Review), then what it runs on.
 // Usage and Help sit at the bottom as two quiet links.
 const NAV = [['studio', 'Studio', '✳'], ['review', 'Review', '◫'], ['brands', 'Brands', '◈'], ['references', 'References', '❖'], ['settings', 'Settings', '⚙']];
-const INTO_DESIGN = { overview: 'overview', home: 'activity', studio: 'pipeline', canvas: 'pipeline', week: 'pipeline', batches: 'activity', activity: 'activity', tasks: 'brief', brief: 'brief', save: 'save', review: 'review', desk: 'review', requests: 'review' };
+const INTO_DESIGN = { overview: 'overview', studio: 'pipeline', canvas: 'pipeline', week: 'pipeline', tasks: 'brief', brief: 'brief', save: 'save', review: 'review', desk: 'review', requests: 'review' };
 
 function renderShell() {
   const running = S.live.current;
@@ -346,14 +338,14 @@ function renderShell() {
     h('button', { class: 'nav-new', title: 'New design (N)', onclick: () => openNewDesign(CANVAS) }, h('span', { 'aria-hidden': 'true' }, '+'), h('span', { class: 'side-label' }, 'New design')),
     NAV.map(([k, label, ico]) => { const on = k === 'studio' ? S.view === 'design' && designAt() === 'home' : k === 'review' ? S.view === 'design' && designAt() === 'review' : S.view === k;
       return h('button', { class: `nav${on ? ' on' : ''}`, title: label, 'aria-current': on ? 'page' : null, onclick: () => go(k === 'studio' ? 'overview' : k) }, h('span', {}, ico), h('span', { class: 'side-label' }, label), k === 'review' && waiting ? h('span', { class: 'count warn' }, waiting) : null, k === 'studio' && running ? h('span', { class: 'count live', title: 'The studio is working' }, '') : null); }),
-    claudeLive(),
+    sideCard(),
     h('div', { class: 'side-foot' },
       h('div', { class: 'side-links' }, ['metrics', 'help'].map((k) => h('button', { class: `linkish${S.view === k ? ' on' : ''}`, onclick: () => go(k) }, VIEWS[k]))),
       connButton(),
       h('div', { class: 'mono side-ver' }, `v${S.setup.version}`),
     ),
   );
-  const bars = h('div', { class: 'bars' }, S.view === 'design' ? null : batchStrip(CANVAS), slackBar(CANVAS));
+  const bars = h('div', { class: 'bars' }, slackBar(CANVAS));
   // Design keeps its page between live refreshes (an open review, the desk's frame, what you're typing): only the menu and
   // the bars above it are redrawn
   const kept = S.view === 'design' && $app.querySelector(':scope > .shell > .main-wrap > main.main-design');
@@ -372,8 +364,8 @@ function renderShell() {
 const CANVAS = {
   h, api, act, toast, put, add, ago, statePill, verdictPill, copyPill, sidePanel: (k, t, b) => sidePanel(k, t, b),
   refresh: () => refresh(), currentBrand: () => S.brand,
-  activity: () => { const d = h('div', { class: 'bt-activity' }); viewActivity(d, { embedded: true }); return d; },
-  newBatch: (o) => openNewBatch(CANVAS, o),
+  openActivity: (tab) => openActivity(tab),
+  health: () => { const st = claudeState(); return { bad: st.tone === 'bad', head: st.head, line: st.line }; },
   assetsPanel: (slug, id, a, o) => assetsPanel(h, slug, id, a, o),
   openReview: (b, i) => openReview(b, i),
   openExtract: () => openExtract(),
@@ -398,8 +390,11 @@ const CANVAS = {
   },
   liveText: (c) => (S.live.current?.target === c.id && S.live.current?.brand === c.brand ? S.live.current.steps?.slice(-1)[0]?.now || S.live.current.steps?.slice(-1)[0]?.label : null),
 };
+initActivity(CANVAS);
 
 function go(v) {
+  // what runs and what ran: the activity command, over whatever page is open
+  if (['activity', 'batches', 'home'].includes(v)) return openActivity();
   if (INTO_DESIGN[v]) { designTab(INTO_DESIGN[v]); v = 'design'; }
   S.view = v;
   save('es.view', v);

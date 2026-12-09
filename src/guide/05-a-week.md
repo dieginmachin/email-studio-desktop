@@ -91,6 +91,24 @@ In review mode press **Build N planned emails** (or **Build** on one row). Each 
 
 A build typically takes 8–20 minutes. Follow it live in **Activity**.
 
+## Activity: what the studio is doing, from any page
+The card in the menu is always in view. It shows the job running this second (the email as a small wireframe, the
+step it is on, how far it is against how long that job usually takes here), what waits in line behind it, when your
+boards and sources are checked next, and today's runs and usage. Click it on any page and the **Activity** panel
+opens over what you were doing:
+
+- **Now**: each thing in motion on its own card. The job with its steps (which ones are Claude, how long each took,
+  what it cost), what the agent just said, and **Stop**. Under it, **Watching**: every board, Slack and your
+  reference sources, with what the last check found and a countdown to the next one.
+- **Up next**: the queue in order with when each job should start, then everything that **waits on you**, most
+  urgent first (the closest send date on top; late ones in red).
+- **Done**: what ended, how long it took and what it used. A failed job says why in one line and has **Retry**.
+- On top: live numbers (running, in line, waiting on you, runs and usage today) and two small charts, today by hour
+  and the last seven days. **Everything caught** lists every request the studio picked up and what it ran for it.
+
+Jobs run one at a time. Several builds asked for together simply wait in line; there is no separate Batches page any
+more.
+
 ## Review
 **Review** opens the panel: the preview, the verdict, the gate's checks, the card, the report.
 

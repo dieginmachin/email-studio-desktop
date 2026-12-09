@@ -4,20 +4,20 @@
 //   0 Brief  · the boards' tasks, what each brief still needs, the brief vault (brief.js); All tasks = the old Tasks page
 //   1 Design · every email as a list, board, calendar or gallery, each with the one thing to do next (tasks.js)
 //   2 Review · the stage above   3 Save · approved designs and the library they go back into (save.js)
-//   Activity · Batches (what runs) above the Feed (what the studio caught and did); a live strip on every tab
+//   a live strip on every tab; what runs and what ran is the activity command (activity.js), on every page
 // The stage keeps its DOM between app refreshes (live updates come every few seconds): the open review, the desk's
 // frame, your scroll and anything you are typing survive them.
 import { unmountEmail } from './flow.js';
-import { viewBatches } from './batches.js';
-import { viewHome } from './home.js';
 import { viewBrief } from './brief.js';
 import { viewTasks } from './tasks.js';
 import { viewSave } from './save.js';
 import { viewOverview, leaveOverview, openNewDesign } from './overview.js';
 
 // the four stages of an email, in order, then what ran
-const TABS = [['overview', 'Overview', ''], ['brief', 'Brief', '0'], ['pipeline', 'Design', '1'], ['review', 'Review', '2'], ['save', 'Save', '3'], ['activity', 'Activity', '']];
-const OLD_TABS = { tasks: 'brief', batches: 'activity', feed: 'activity', home: 'activity' };
+const TABS = [['overview', 'Overview', ''], ['brief', 'Brief', '0'], ['pipeline', 'Design', '1'], ['review', 'Review', '2'], ['save', 'Save', '3']];
+const OLD_TABS = { tasks: 'brief' };
+// what ran lives in the activity command now (the card in the menu, on every page), not on a tab
+const TO_ACTIVITY = new Set(['activity', 'batches', 'feed', 'home']);
 const FILTERS = [['needs', 'Needs you'], ['working', 'In the works'], ['approved', 'Approved'], ['discarded', 'Discarded'], ['all', 'All']];
 const SIZES = { s: 168, m: 232, l: 320 };
 // in the list, the size is the width of the design's picture: the design always leads the row
@@ -30,7 +30,7 @@ const keep = (k, v) => { try { localStorage.setItem(`es.design.${k}`, JSON.strin
 let X = null;
 const D = {
   root: null, data: null, loading: null,
-  tab: OLD_TABS[ls('tab', 'overview')] || ls('tab', 'overview'), filter: ls('filter', 'needs'), q: '', size: ls('size', 'm'),
+  tab: TO_ACTIVITY.has(ls('tab', 'overview')) ? 'overview' : OLD_TABS[ls('tab', 'overview')] || ls('tab', 'overview'), filter: ls('filter', 'needs'), q: '', size: ls('size', 'm'),
   layout: ls('layout', 'list'), railMin: ls('railMin', false), focus: ls('focus', false), collapsed: new Set(ls('collapsed', [])),
   mode: 'grid', peek: null, desk: new Map(), cur: ls('cur', null), frames: new Map(), ask: null, discard: null, speed: false, done: 0,
 };
@@ -42,6 +42,7 @@ export const designAt = () => (D.tab === 'review' ? 'review' : 'home');
 export const designBack = () => { if (D.tab === 'overview' || D.tab === 'review') return false; switchTab('overview'); return true; };
 // the old pages (Home, Studio, Batches, Tasks, Review, Review Desk) all land here, on their tab
 export function designTab(t, { open = null } = {}) {
+  if (TO_ACTIVITY.has(t)) { X?.openActivity?.(); return; }
   t = OLD_TABS[t] || t;
   if (TABS.some(([k]) => k === t)) { D.tab = t; keep('tab', t); }
   if (open) { D.cur = open; D.mode = 'focus'; }
@@ -140,7 +141,7 @@ function drawSub() {
   const top = D.sub?.scrollTop || 0;
   if (!D.sub || D.sub.dataset.tab !== D.tab) { D.sub?.remove(); D.sub = h('div', { class: 'main dz-sub', 'data-tab': D.tab }); D.root.append(D.sub); }
   else D.sub.replaceChildren();
-  ({ brief: (m) => viewBrief(m, X), pipeline: (m) => viewTasks(m, X, { title: 'All designs' }), save: (m) => viewSave(m, X), activity: (m) => viewActivity(m) })[D.tab](D.sub);
+  ({ brief: (m) => viewBrief(m, X), pipeline: (m) => viewTasks(m, X, { title: 'All designs' }), save: (m) => viewSave(m, X) })[D.tab](D.sub);
   requestAnimationFrame(() => { if (D.sub) D.sub.scrollTop = top; });
 }
 
@@ -150,15 +151,6 @@ const OV_NAV = {
   review: (key) => { designTab('review', { open: key }); D.tab = 'review'; keep('tab', 'review'); X.refresh(); },
 };
 export { openNewDesign };
-
-// Activity: the batches (what runs, in order) above the feed (what the studio caught and did), one page
-function viewActivity(m) {
-  const h = X.h;
-  const top = h('div', { class: 'act-batches' }), feed = h('div', { class: 'act-feed' });
-  m.append(top, h('hr', { class: 'act-h' }), feed);
-  viewBatches(top, X);
-  viewHome(feed, X);
-}
 
 // the live strip on every stage: what Claude is doing right now and what waits behind it
 function drawLive() {
@@ -172,7 +164,7 @@ function drawLive() {
       cur?.step ? h('span', { class: 'muted' }, ` · ${cur.step}`) : null,
       cur?.startedAt ? h('span', { class: 'muted' }, ` · started ${X.ago(cur.startedAt)}`) : null),
     q.length ? h('span', { class: 'muted small' }, `then ${q.slice(0, 2).map((j) => j.title || j.kind).join(', ')}${q.length > 2 ? ` and ${q.length - 2} more` : ''}`) : null,
-    D.tab !== 'activity' ? h('button', { class: 'small ghost', onclick: () => switchTab('activity') }, 'Activity →') : null);
+    h('button', { class: 'small ghost', onclick: () => X.openActivity() }, 'Activity →'));
 }
 
 // ---- review: rail + stage ---------------------------------------------------------------------------------------------------

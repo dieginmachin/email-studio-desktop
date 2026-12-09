@@ -4,6 +4,8 @@
 // (reads the prompt, writes the files a real agent would write, streams a few events, returns structured output).
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+// FAKE_CLAUDE_SLOW_MS: hold every job's run open that long (not sign-in checks, the chat or help), so the demo shows a job in motion (the activity command)
+if (Number(process.env.FAKE_CLAUDE_SLOW_MS) && process.argv.includes('-p') && !process.argv.includes('--include-partial-messages')) { const end = process.exit.bind(process); process.exit = (c) => setTimeout(() => end(c), Number(process.env.FAKE_CLAUDE_SLOW_MS)); }
 
 const argv = process.argv.slice(2);
 if (argv[0] === '--version') { console.log('9.9.9 (Claude Code stand-in)'); process.exit(0); }

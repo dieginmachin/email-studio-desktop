@@ -11,6 +11,11 @@ const tool = async (name) => import(pathToFileURL(join(STUDIO_DIR, 'tools', `${n
 let timer = null;
 let running = false;
 
+// what the check is looking at this second (a brand's board, the reference sources), for the activity command
+let checking = null;
+export const schedulerBusy = () => (running ? { what: checking || 'Starting the check' } : null);
+const look = (what) => { checking = what; bus.emit('scheduler', { ...schedulerState(), busy: { what } }); };
+
 export function schedulerState() {
   const s = loadSettings().automation;
   return { ...readJson(STATE(), {}), enabled: s.enabled, everyMin: s.everyMin };
@@ -27,6 +32,7 @@ export async function tick({ manual = false } = {}) {
     const { mondayOf, addDays } = await tool('lib');
     for (const slug of brandSlugs()) {
       const b = brandOf(slug);
+      look(`${b.name || slug}: reading its board`);
       // a brand with no board still syncs its briefs added by link or text (a doc may have changed)
       const byHand = (readJson(join(BRANDS_DIR, slug, 'briefs-by-hand.json'), []) || []).length > 0;
       if ((!b.pm?.tool || !tokenOf(b.pm.tool)) && !byHand) {
@@ -66,9 +72,11 @@ export async function tick({ manual = false } = {}) {
       st.weeklyFor = thisWeek;
     }
     // the References canvas: read its Figma files and Klaviyo again (code only, no AI)
+    look('Reference sources: Figma files and Klaviyo');
     try { out.references = await (await import('./refs.mjs')).syncRefs(); } catch (e) { out.references = { error: e.message }; }
   } finally {
     running = false;
+    checking = null;
   }
   const next = { ...st, lastRun: out.at, lastManual: manual || undefined, last: out, nextRun: timer ? new Date(Date.now() + loadSettings().automation.everyMin * 60000).toISOString() : null };
   writeJson(STATE(), next);

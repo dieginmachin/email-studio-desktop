@@ -96,7 +96,7 @@ async function libraryItems() {
         id: `lib:${slug}:${t.id}`, source: `library:${slug}`, sourceKind: 'library', brand: slug, brandName: b.name,
         title: t.title || t.name, name: t.name, date: t.date || null,
         kind: t.kind === 'flow' ? kindOf(`${t.group} ${t.name}`, t.category || 'Product') : kindOf(t.name, t.category || 'Product'),
-        flow: t.kind === 'flow', patterns: [t.signature].filter(Boolean), length: t.length || null,
+        flow: t.kind === 'flow', patterns: [t.signature].filter(Boolean), length: t.length || null, rowCount: Number(t.rows) || null, height: t.height || null,
         thumb: have.has(tf) ? `/thumbs/${slug}/${tf}` : t.thumb ? `/thumbs/${slug}/${String(t.thumb).split('/').pop()}` : null,
         figma: { fileKey: t.fileKey || b.figma?.fileKey || null, nodeId: t.nodeId || t.id }, link: figmaUrl(t.fileKey || b.figma?.fileKey, t.nodeId || t.id),
         use: t.status === 'submitted' ? 'pending' : 'direct', studio: t.source === 'studio', builtFrom: t.builtFromId || null, parts: t.parts || 0,

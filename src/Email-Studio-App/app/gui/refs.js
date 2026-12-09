@@ -6,6 +6,7 @@
 //              Drop or paste pictures anywhere to add them.
 //   Side     · the picked reference's dossier (what it is, what it can and can't do, what was built from it), its tags,
 //              and the actions: Remix, Presentation, Dossier in Figma
+import { WIRE_NAMES, patternWire, wire, wireBlocks } from './wire.js';
 const R = { X: null, root: null, data: null, sel: new Set(), arrange: 'source', zoom: 150, q: '', use: '', dossier: null, dossierFor: null, modal: null, deck: null, slim: false };
 try { R.slim = localStorage.getItem('es.refs.slim') === '1'; } catch {}
 try { R.arrange = localStorage.getItem('es.refs.arrange') || 'source'; R.zoom = Number(localStorage.getItem('es.refs.zoom')) || 150; } catch {}
@@ -151,13 +152,25 @@ function drawBoard() {
   X.put(R.board, out.length ? out : h('p', { class: 'muted rf-none' }, R.q || R.use ? 'Nothing matches. Clear the search or the filter.' : 'No references yet.'));
   setZoom(R.zoom);
 }
+// the layout of a reference as a picture and in words: each row, top to bottom
+function layoutOf(i) {
+  const h = R.X.h, { blocks, exact } = wireBlocks(i);
+  const rows = [];
+  for (const t of blocks) { const last = rows[rows.length - 1]; if (last && last.t === t) last.n++; else rows.push({ t, n: 1 }); }
+  return h('div', { class: 'rf-sec rf-lay' },
+    h('span', { class: 'rf-lay-wf' }, wire(h, i)),
+    h('div', {}, h('div', { class: 'small', style: { fontWeight: 500 } }, exact ? 'Layout, row by row' : 'Layout (a likeness)'),
+      h('ol', { class: 'small muted rf-lay-rows' }, rows.map((r) => h('li', {}, WIRE_NAMES[r.t], r.n > 1 ? ` ×${r.n}` : ''))),
+      exact ? null : h('div', { class: 'small muted' }, 'Drawn from its type and length. It becomes exact once the design is read row by row.')));
+}
 function card(i) {
   const h = R.X.h;
   const on = R.sel.has(i.id);
   return h('button', { class: `rf-card${on ? ' on' : ''}${i.use === 'pending' ? ' pending' : ''}`, 'aria-pressed': String(on), title: i.title,
     onclick: (e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) { on ? R.sel.delete(i.id) : R.sel.add(i.id); } else R.sel = new Set(on && R.sel.size === 1 ? [] : [i.id]); drawBoard(); drawSide(); },
     ondblclick: () => { if (i.link) window.open(i.link, '_blank', 'noopener'); } },
-  !i.thumb && i.html ? fitted('rf-shot html', i.html, '', true) : h('span', { class: 'rf-shot', style: i.thumb ? { backgroundImage: `url("${i.thumb}")` } : {} }, i.thumb ? null : h('span', { class: 'rf-noshot' }, SRC_ICON[i.sourceKind] || '✉')),
+  // the picture when there is one; under it (and instead of it) the wireframe of the layout, so a card is never blank
+  !i.thumb && i.html ? fitted('rf-shot html', i.html, '', true) : h('span', { class: 'rf-shot wfbox' }, wire(h, i), i.thumb ? h('span', { class: 'rf-pic', style: { backgroundImage: `url("${i.thumb}")` } }) : h('span', { class: 'rf-wftag' }, 'wireframe')),
   h('span', { class: 'rf-ctitle' }, i.title),
   h('span', { class: 'rf-cmeta' }, h('i', { class: `rf-use ${i.use}`, title: R.data.uses[i.use]?.label }, USE_ICON[i.use]), ` ${i.kind}`, i.used ? h('span', { class: 'rf-used', title: `${i.used} built from it` }, ` · ↳${i.used}`) : null),
   i.patterns?.length ? h('span', { class: 'rf-cpat' }, i.patterns.slice(0, 2).join(' · ')) : null);
@@ -205,7 +218,8 @@ async function drawSide() {
     h('h3', {}, i.title),
     h('div', { class: `rf-usebox ${i.use}` }, h('b', {}, `${USE_ICON[i.use]} ${d.uses[i.use].label}`), h('div', { class: 'small' }, d.uses[i.use].line)),
     acts,
-    i.html && !i.thumb ? fitted('rf-ihtml', i.html, i.title) : h('div', { class: 'rf-ishot', style: i.thumb ? { backgroundImage: `url("${i.thumb}")` } : {} }),
+    i.html && !i.thumb ? fitted('rf-ihtml', i.html, i.title) : i.thumb ? h('div', { class: 'rf-ishot', style: { backgroundImage: `url("${i.thumb}")` } }) : null,
+    layoutOf(i),
     z ? [
       h('div', { class: 'rf-sec' }, h('div', { class: 'small', style: { fontWeight: 500 } }, 'You can'), h('ul', { class: 'small' }, z.can.map((c) => h('li', {}, c))), z.cannot.length ? [h('div', { class: 'small', style: { fontWeight: 500, marginTop: '6px' } }, 'It can’t'), h('ul', { class: 'small muted' }, z.cannot.map((c) => h('li', {}, c)))] : null),
       h('dl', { class: 'bl-dl small' }, z.facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
@@ -253,7 +267,7 @@ function openRemix(picked) {
   const copy = h('textarea', { rows: '4', placeholder: 'Paste the copy, or leave empty and the studio drafts it in the brand’s voice (marked “needs client OK”).' });
   const asked = new Set(usable.flatMap((i) => i.patterns || []).filter((p) => d.patterns.includes(p)).slice(0, 3));
   const chips = h('div', { class: 'rf-chips' });
-  const drawChips = () => X.put(chips, d.patterns.map((p) => h('button', { type: 'button', class: `rf-chip${asked.has(p) ? ' on' : ''}`, 'aria-pressed': String(asked.has(p)), onclick: () => { asked.has(p) ? asked.delete(p) : asked.add(p); drawChips(); } }, p)));
+  const drawChips = () => X.put(chips, d.patterns.map((p) => h('button', { type: 'button', class: `rf-chip${asked.has(p) ? ' on' : ''}`, 'aria-pressed': String(asked.has(p)), onclick: () => { asked.has(p) ? asked.delete(p) : asked.add(p); drawChips(); } }, patternWire(h, p, 'rf-chip-wf'), p)));
   drawChips();
   modal(usable.length > 1 ? `Remix ${usable.length} references` : 'Remix a reference',
     base ? `Starts from the Figma frame of “${base.title}”${usable.length > 1 ? ' and takes patterns from the others' : ''}. Colours, fonts, logo, photos and copy always come from the brand you pick.` : 'None of these is a Figma frame, so the studio reads their pattern and rebuilds it from the brand’s own approved parts.',
@@ -341,7 +355,7 @@ async function openDeck(id) {
         x_design(h, s),
         h('div', { class: 'rf-stext' }, h('div', { class: 'muted small' }, `${D.at} of ${p.slides.length} · ${s.kind} · ${s.source}`), h('h2', {}, s.headline || s.title), s.headline ? h('div', { class: 'muted' }, s.title) : null,
           s.points?.length ? h('ul', {}, s.points.map((t) => h('li', {}, t))) : h('p', { class: 'muted' }, 'Claude is writing the points for this design…'),
-          s.patterns?.length ? h('div', { class: 'rf-chips' }, s.patterns.map((t) => h('span', { class: 'rf-chip on' }, t))) : null,
+          s.patterns?.length ? h('div', { class: 'rf-chips' }, s.patterns.map((t) => h('span', { class: 'rf-chip on' }, patternWire(h, t, 'rf-chip-wf'), t))) : null,
           s.link ? h('a', { class: 'btn small', href: s.link, target: '_blank', rel: 'noopener' }, 'Open the design ↗') : null))
         : h('div', { class: 'rf-slide cover' }, h('h1', {}, 'Summary'), p.summary ? h('p', {}, p.summary) : h('p', { class: 'muted' }, waiting ? 'Claude is writing the summary…' : 'No summary was written.'), p.notes ? h('p', { class: 'muted' }, p.notes) : null);
     X.put(stage,

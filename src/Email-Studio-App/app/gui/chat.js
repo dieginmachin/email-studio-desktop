@@ -26,7 +26,7 @@ export const chatActions = { open: null, review: null };
 const QUICK = [
   { label: 'What needs me today?', slash: '/today', prompt: 'What needs me today? Look at the studio and the new Slack messages, and give me a short list in order, each with what to do.' },
   { label: 'New Slack requests', slash: '/slack', prompt: 'Check Slack now for new requests and feedback, and tell me what came in and what you suggest for each.' },
-  { label: 'Build what’s ready', slash: '/build', prompt: 'Which emails are ready to build? List them, then ask me before you queue them as one batch.' },
+  { label: 'Build what’s ready', slash: '/build', prompt: 'Which emails are ready to build? List them, then ask me before you queue them.' },
   { label: 'Sync the boards', slash: '/sync', prompt: 'Sync every board now and tell me what changed.' },
   { label: 'Plan next week', slash: '/plan', prompt: 'Plan next week for every brand that has briefs, and summarise the plan.' },
   { label: 'Organize the studio', slash: '/organize', prompt: 'Organize the studio the way I say (studio_organize). If I did not say how yet, show me which brand / workspace holds which emails, grouped by prospect, and ask how I want them. Before you move anything, say what will move and where.' },

@@ -12,6 +12,7 @@ import { spawn } from 'node:child_process';
 import { platform } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { askHelp, guide, initHelp, stopHelp } from './lib/help.mjs';
+import { activity } from './lib/activity.mjs';
 import { REF_FILES, addShots, addSource, createPresentation, presentation, refDossier, refsData, remixPlan, removeItem, removePresentation, removeSource, syncRefs, syncSource, untagged, updateItem } from './lib/refs.mjs';
 import { BRANDS_DIR, DATA_DIR, GUI_DIR, ROOT_DIR, STUDIO_DIR, STUDIO_FROM, TEMPLATE_DIR, VERSION, brandSlugs, ensureStudio } from './lib/paths.mjs';
 import { homedir } from 'node:os';
@@ -516,6 +517,7 @@ async function api(req, res, url) {
     return;
   }
   if (p === '/api/setup' && m === 'GET') return send(res, 200, await setupState(q.fresh === '1'));
+  if (p === '/api/activity' && m === 'GET') return send(res, 200, activity());
   if (p === '/api/home' && m === 'GET') return send(res, 200, homeFeed());
   if (p === '/api/overview' && m === 'GET') return send(res, 200, overview());
   if (p === '/api/context' && m === 'GET') return send(res, 200, await contextIndex());

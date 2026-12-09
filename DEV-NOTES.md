@@ -61,6 +61,17 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
   prompt and streams the answer as `help` events; `[[ch:…]]`, `[[tour:…]]`, `[[go:…]]` markers become buttons. Tours
   live in `gui/help.js` (`TOURS`): each step has a `find()` for the real element, so a renamed class only dims a step,
   it never breaks the tour. Keep `TOURS` and the tour list in `lib/help.mjs` in step.
+- `lib/activity.mjs` + `gui/activity.js`: the activity command. `GET /api/activity` is one plain-code answer (running
+  job with steps, queue with start estimates, groups on hold, what is watched, today by hour, seven days, what waits
+  on the person, recent jobs); the card in the menu (`sideCard()`) and the panel (`openActivity()`) draw from it and
+  follow `job` / `step` / `feed` / `scheduler` events. Clocks and bars move on a one-second ticker through `data-ac-*`
+  attributes, with no redraw. `go('activity')` and the old tab names open the panel. The Batches screens are gone;
+  the batch engine in `lib/batches.mjs` stays (the chat's `studio_batch` tool and the usage-limit hold use it).
+- `gui/wire.js`: wireframes. `wireBlocks(info)` turns rows (exact) or signature / patterns / kind / length (a
+  likeness) into row types; each row is one element drawn with CSS backgrounds (`.wf-*` in styles.css). Add a row
+  type in three places: `U`, `WIRE_NAMES`, and a `.wf-<type>` rule. `activity.mjs` `wireOf(brand, id)` gathers the
+  info for an email. Check GUI files with `node --input-type=module --check < file` (plain `--check` misses errors).
+- `FAKE_CLAUDE_SLOW_MS=40000 PORT=4870 node build/demo.mjs` holds each job open, to see Activity with a job running.
 - Stand-ins for tests and the demo: `build/mock-klaviyo.mjs` (`EMAIL_STUDIO_KLAVIYO_API`), next to the Asana and Slack
   ones. The real Klaviyo API has not been exercised from this repo: test with a real read-only key before a release.
 
