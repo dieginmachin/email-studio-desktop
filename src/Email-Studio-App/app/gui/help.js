@@ -306,6 +306,7 @@ const TOURS = {
     { find: () => navBtn('Brands'), title: 'Brands', text: 'One card per brand: its rule book, its library of approved emails and parts, its board and Figma file.' },
     { find: () => navBtn('References'), title: 'References', text: 'Every design the studio can work from, across all sources, and what each one lets you make.' },
     { find: () => one('.ac-card'), title: 'Activity, always in view', text: 'What the studio is doing this second: the job running with its wireframe and step, what waits in line, when your boards are checked next, and today’s runs and usage. Click it on any page for the full activity panel.' },
+    { find: () => one('.wn-card'), title: 'What’s new', text: 'After every update this card lights up. Open it for what changed, where each thing lives, and a button that takes you there. Older versions are one click away in the same window.' },
     { find: () => navBtn('Settings'), title: 'Settings', text: 'Connections (Claude, Figma, your board, Klaviyo, Slack), automation, models and limits, and “Run setup again”.' },
     { find: () => one('.cl-fab') || one('.cl-box'), title: 'Ask Claude (⌘K)', text: 'From any page. This Claude can see your studio: “what needs me today?”, “build what’s ready”, “why is this brief blocked?”.' },
     { find: () => byText('nav.side .side-links button', /Help/), title: 'Help', text: 'You are here. Tours, the guide, and questions answered from the guide.', back: true },

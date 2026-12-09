@@ -71,6 +71,9 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
   likeness) into row types; each row is one element drawn with CSS backgrounds (`.wf-*` in styles.css). Add a row
   type in three places: `U`, `WIRE_NAMES`, and a `.wf-<type>` rule. `activity.mjs` `wireOf(brand, id)` gathers the
   info for an email. Check GUI files with `node --input-type=module --check < file` (plain `--check` misses errors).
+- `gui/whatsnew.js`: the What's new card and its window. `NEWS` is plain data, newest first: add an entry with every
+  release (tag, title, text, `where` = the path of clicks, `act` = a page, `activity`, or `tour:<id>`). The self-test
+  fails when the top entry is not the version in `build/product.json`. Seen state is `localStorage` `es.newsSeen`.
 - `FAKE_CLAUDE_SLOW_MS=40000 PORT=4870 node build/demo.mjs` holds each job open, to see Activity with a job running.
 - Stand-ins for tests and the demo: `build/mock-klaviyo.mjs` (`EMAIL_STUDIO_KLAVIYO_API`), next to the Asana and Slack
   ones. The real Klaviyo API has not been exercised from this repo: test with a real read-only key before a release.

@@ -18,6 +18,9 @@ Plan this week → Build → Review → Approve.**
 **Stuck, or want to be shown?** Open **Help** at the bottom of the app's menu: ask a question, watch a guided tour on
 the real screen, or read this guide there.
 
+**Just updated?** The **What's new** card under it lights up after every update. Open it for what changed, where
+each thing lives, and a button that takes you there.
+
 That's it. The rest of this guide explains how the studio thinks, so you can trust what it builds, and how to run it
 by hand in Claude Code if you ever want to.
 

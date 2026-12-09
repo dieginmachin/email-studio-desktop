@@ -4,6 +4,7 @@ import { waitingCount } from './flow.js';
 import { viewBrandsCanvas } from './brands.js';
 import { viewReferences } from './refs.js';
 import { helpEvent, viewHelp as viewHelpCenter } from './help.js';
+import { initWhatsNew, newsCard } from './whatsnew.js';
 import { activityEvent, activityRefresh, initActivity, openActivity, sideCard } from './activity.js';
 import { initChat, chatEvent, askClaude, toggle as toggleClaude } from './chat.js';
 // the Review Desk (an iframe in the card) asks Claude about a finding: the chat opens here with it
@@ -302,7 +303,7 @@ window.addEventListener('keydown', (e) => {
   if (!S.setup?.settings?.setupDone) return;
   const box = e.target.closest?.('input, textarea, select, [contenteditable]');
   if (box) { if (!box.closest('.cl-panel')) box.blur(); return; }
-  const onTop = !!document.querySelector('.ac-back, .hc-tour, .cv-modal, .rw-modal, .fc-wrap:not(.embed), .vx-wrap, .drawer, dialog[open], #claude.open');
+  const onTop = !!document.querySelector('.wn-back, .ac-back, .hc-tour, .cv-modal, .rw-modal, .fc-wrap:not(.embed), .vx-wrap, .drawer, dialog[open], #claude.open');
   // after every other listener had its turn: if none of them used this Esc, it means "back"
   setTimeout(() => {
     if (onTop || e.defaultPrevented) return;
@@ -342,7 +343,7 @@ function renderShell() {
     h('div', { class: 'side-foot' },
       h('div', { class: 'side-links' }, ['metrics', 'help'].map((k) => h('button', { class: `linkish${S.view === k ? ' on' : ''}`, onclick: () => go(k) }, VIEWS[k]))),
       connButton(),
-      h('div', { class: 'mono side-ver' }, `v${S.setup.version}`),
+      newsCard(),
     ),
   );
   const bars = h('div', { class: 'bars' }, slackBar(CANVAS));
@@ -391,6 +392,7 @@ const CANVAS = {
   liveText: (c) => (S.live.current?.target === c.id && S.live.current?.brand === c.brand ? S.live.current.steps?.slice(-1)[0]?.now || S.live.current.steps?.slice(-1)[0]?.label : null),
 };
 initActivity(CANVAS);
+initWhatsNew(CANVAS);
 
 function go(v) {
   // what runs and what ran: the activity command, over whatever page is open

@@ -910,6 +910,21 @@ try {
     await call('/api/connections/klaviyo', 'DELETE');
     assert.ok(!(await call('/api/setup')).connections.klaviyo.set);
   });
+  await t('What’s new: the newest entry is this version, and every entry says what changed and leads somewhere real', async () => {
+    const { NEWS } = await import(pathToFileURL(join(APP, 'gui', 'whatsnew.js')).href);
+    const product = JSON.parse(readFileSync(join(BUILD, 'product.json'), 'utf8'));
+    assert.equal(NEWS[0].version, product.version, 'add an entry to NEWS in gui/whatsnew.js for this release');
+    const help = readFileSync(join(APP, 'gui', 'help.js'), 'utf8');
+    const pages = ['activity', 'references', 'help', 'settings', 'brands', 'metrics', 'overview', 'review'];
+    for (const n of NEWS) {
+      assert.ok(n.headline && n.items.length, `v${n.version} has a headline and entries`);
+      for (const it of n.items) {
+        assert.ok(['new', 'changed', 'gone', 'fixed'].includes(it.tag) && it.title && it.text && it.art, `${it.title}: complete`);
+        if (it.act?.startsWith('tour:')) assert.ok(new RegExp(`\\n  ${it.act.slice(5)}: \\{ title:`).test(help), `${it.title}: the tour "${it.act.slice(5)}" exists`);
+        else if (it.act) assert.ok(pages.includes(it.act), `${it.title}: opens a page that exists`);
+      }
+    }
+  });
   await t('Activity: one live picture of the studio (running, queue, watching, today, what waits on you) with a layout per email', async () => {
     const a = await call('/api/activity');
     for (const k of ['running', 'queue', 'held', 'chats', 'recent', 'needs', 'hours', 'days']) assert.ok(Array.isArray(a[k]), `${k} is a list`);
