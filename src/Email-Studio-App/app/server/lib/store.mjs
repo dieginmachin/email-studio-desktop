@@ -25,7 +25,7 @@ export const DEFAULT_SETTINGS = {
   reviewer: '',
   // review: you approve the week plan before anything is built. autopilot: ready briefs are built as soon as they're planned.
   mode: 'review',
-  models: { extract: 'sonnet', learn: 'sonnet', plan: 'sonnet', suggest: 'sonnet', build: 'opus', remix: 'opus', review: 'sonnet', approve: 'sonnet', ping: 'haiku', ask: 'sonnet', fit: 'sonnet', reftag: 'sonnet', present: 'sonnet', refdossier: 'sonnet' },
+  models: { extract: 'sonnet', learn: 'sonnet', plan: 'sonnet', suggest: 'sonnet', build: 'opus', remix: 'opus', review: 'sonnet', approve: 'sonnet', ping: 'haiku', ask: 'sonnet', fit: 'sonnet', reftag: 'sonnet', present: 'sonnet', refdossier: 'sonnet', help: 'haiku' },
   effort: { extract: 'medium', learn: 'medium', plan: 'medium', suggest: 'low', build: 'high', remix: 'high', review: 'medium', approve: 'low', ping: 'low', ask: 'medium', fit: 'low', reftag: 'low', present: 'medium', refdossier: 'low' },
   budgetUsd: { extract: 8, learn: 6, plan: 3, suggest: 1, build: 10, remix: 6, review: 3, approve: 1, ping: 0.5, ask: 3, fit: 2, reftag: 2, present: 5, refdossier: 3 },
   timeoutMin: { extract: 60, learn: 45, plan: 30, suggest: 10, build: 60, remix: 45, review: 25, approve: 15, ping: 5, ask: 20, fit: 15, reftag: 15, present: 30, refdossier: 20 },

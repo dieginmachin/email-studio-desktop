@@ -17,6 +17,22 @@ process.stdin.on('end', () => {
   // the in-app chat: streams an answer word by word with the studio tools it would use, remembers the session it resumes.
   // It reads the demo studio's own emails, names them as [[brand/id]] (the app shows those as live cards), and a message
   // that asks to build an attached email really queues the stand-in build, so the page has something live to show.
+  // the Help center: a short answer from the guide extracts in the prompt, streamed, with the markers the page turns into buttons
+  if (process.env.EMAIL_STUDIO_HELP === '1') {
+    const ev = (o) => process.stdout.write(JSON.stringify(o) + '\n');
+    const q = (prompt.match(/\nQuestion: (.+)$/s)?.[1] || '').trim();
+    const first = prompt.match(/### \[\[ch:([^\]]+)\]\] (.+)/);
+    const tour = /klaviyo/i.test(q) ? 'klaviyo' : /referenc|screenshot|source/i.test(q) ? 'references' : /setup|onboard/i.test(q) ? 'setup' : null;
+    const text = first
+      ? `Stand-in answer about “${q}”: it is covered in **${first[2].split(' › ').pop()}**.\n\n1. Open the page.\n2. Follow the steps there.\n\n[[ch:${first[1]}]]${tour ? `\n[[tour:${tour}]]` : ''}${/klaviyo|setup/i.test(q) ? '\n[[go:settings]]' : ''}`
+      : 'The guide does not cover that. Ask the studio’s own Claude with ⌘K.';
+    (async () => {
+      for (const w of text.split(/(?<= )/)) { ev({ type: 'stream_event', event: { type: 'content_block_delta', delta: { type: 'text_delta', text: w } } }); await new Promise((r) => setTimeout(r, 12)); }
+      ev({ type: 'result', subtype: 'success', is_error: false, result: text, total_cost_usd: 0.001 });
+      process.exit(0);
+    })();
+    return;
+  }
   if (argv.includes('--include-partial-messages')) {
     const ev = (o) => process.stdout.write(JSON.stringify(o) + '\n');
     const wait = (ms) => new Promise((r) => setTimeout(r, ms));

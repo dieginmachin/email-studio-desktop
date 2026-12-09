@@ -93,7 +93,7 @@ posts, sends, schedules or touches your ESP. It never reads your secrets.
 Studio (a calendar of every brand's emails with the 8-step track), Tasks (list, board or month calendar), Brands &
 library (a zoomable map of every template and part), Requests (ask in your own words: "connect a brand to its ClickUp
 list", "sync and tell me what designers handed in"), References (every design you can work from, with remix,
-presentations and dossiers: chapter 12), Build & review with zoom and pinned calls, and an Approved tab
+presentations and dossiers: chapter 12), a Help center (ask, guided tours on the real screens, this guide), Build & review with zoom and pinned calls, and an Approved tab
 with the checklist to go through before export.
 
 ## Before export (always a person)

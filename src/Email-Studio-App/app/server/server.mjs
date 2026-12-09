@@ -11,6 +11,7 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { spawn } from 'node:child_process';
 import { platform } from 'node:os';
 import { pathToFileURL } from 'node:url';
+import { askHelp, guide, initHelp, stopHelp } from './lib/help.mjs';
 import { REF_FILES, addShots, addSource, createPresentation, presentation, refDossier, refsData, remixPlan, removeItem, removePresentation, removeSource, syncRefs, syncSource, untagged, updateItem } from './lib/refs.mjs';
 import { BRANDS_DIR, DATA_DIR, GUI_DIR, ROOT_DIR, STUDIO_DIR, STUDIO_FROM, TEMPLATE_DIR, VERSION, brandSlugs, ensureStudio } from './lib/paths.mjs';
 import { homedir } from 'node:os';
@@ -504,7 +505,7 @@ async function api(req, res, url) {
   if (p === '/api/events' && m === 'GET') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
     const push = (type) => (data) => res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
-    const subs = ['job', 'feed', 'step', 'email', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio'].map((t) => [t, push(t)]);
+    const subs = ['job', 'feed', 'step', 'email', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio', 'help'].map((t) => [t, push(t)]);
     for (const [t, f] of subs) bus.on(t, f);
     push('hello')({ version: VERSION });
     const keep = setInterval(() => res.write(': keep\n\n'), 25000);
@@ -762,6 +763,10 @@ async function api(req, res, url) {
     if (!dz.item.figma?.nodeId || !dz.item.figma?.fileKey) throw new Error('This reference has no Figma frame, so its dossier stays in the app.');
     return send(res, 200, enqueue({ type: 'refdossier', brand: dz.item.brand || null, target: b.id, title: `Dossier in Figma · ${dz.item.title}` }));
   }
+  // the Help center: the guide, and questions answered from it by Claude (streamed as 'help' events)
+  if (p === '/api/help' && m === 'GET') return send(res, 200, guide());
+  if (p === '/api/help/ask' && m === 'POST') { const b = await readBody(req); return send(res, 200, askHelp({ q: b.q, page: b.page })); }
+  if (p === '/api/help/stop' && m === 'POST') { const b = await readBody(req); return send(res, 200, stopHelp(String(b.id || ''))); }
   if (p === '/api/library' && m === 'GET') return send(res, 200, await libraryData());
   if ((mm = p.match(/^\/api\/library\/([a-z0-9-]+)\/split$/)) && m === 'POST') return send(res, 200, enqueue({ type: 'library', brand: mm[1], only: (await readBody(req)).count || 12, title: `Library · split approved emails into parts` }));
   // the canvas
@@ -1148,6 +1153,7 @@ if (STUDIO_FROM !== 'env') {
 recover();
 startScheduler();
 initChat({ port, events: bus });
+initHelp({ events: bus });
 startSlack({ events: bus, hooks: { addBriefs, addPasted } });
 const addr = `http://localhost:${port}`;
 console.log(`\n  ✉  Email Studio ${VERSION} is running: ${addr}`);

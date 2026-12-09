@@ -4,7 +4,8 @@ One installer sets everything up and opens the **Email Studio** in your browser.
 Asana, ClickUp or Monday board and builds each email in your Figma file, **only from emails the brand already approved**.
 You review and approve every one. It never posts, comments or sends anything for you.
 
-The full guide is next to this folder: **Email-Studio-Guide.html**. This page is the short version.
+The full guide is next to this folder: **Email-Studio-Guide.html**, and inside the app under **Help**, where you can
+also ask questions and watch guided tours. This page is the short version.
 
 ## What you need
 

@@ -55,6 +55,12 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
   `syncRefs()`, plain code. Jobs: `reftag` (Claude tags new pictures; a person's tags are never overwritten), `present`
   (words for a deck, Figma only when asked), `refdossier` (a dossier frame in Figma). A remix is `remixPlan()` →
   `quickDesign()`: a normal brief with `pick` (the Figma frame among the picked) and notes.
+- `lib/help.mjs` + `gui/help.js`: the Help center. The guide is read from `app/guide` (written by `package.mjs`) or
+  `src/guide` in a checkout, split by `##` into sections. Search is plain code on both sides. `POST /api/help/ask` runs
+  `claude -p --tools ""` (no tools, model `settings.models.help`, default haiku) with the best-matching sections in the
+  prompt and streams the answer as `help` events; `[[ch:…]]`, `[[tour:…]]`, `[[go:…]]` markers become buttons. Tours
+  live in `gui/help.js` (`TOURS`): each step has a `find()` for the real element, so a renamed class only dims a step,
+  it never breaks the tour. Keep `TOURS` and the tour list in `lib/help.mjs` in step.
 - Stand-ins for tests and the demo: `build/mock-klaviyo.mjs` (`EMAIL_STUDIO_KLAVIYO_API`), next to the Asana and Slack
   ones. The real Klaviyo API has not been exercised from this repo: test with a real read-only key before a release.
 

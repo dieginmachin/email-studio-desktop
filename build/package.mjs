@@ -98,6 +98,9 @@ writeFileSync(ps1, '﻿' + readFileSync(ps1, 'utf8').replace(/^﻿/, '').replace
 for (const f of ['install.sh', 'Install Email Studio.command']) chmodSync(join(OUT, 'Email-Studio-App', f), 0o755);
 for (const f of ['LICENSE.txt', 'CHANGELOG.txt']) writeFileSync(join(OUT, f), fill(readFileSync(join(SRC, f), 'utf8')));
 cpSync(join(SRC, 'guide'), join(OUT, 'Guide-Markdown'), { recursive: true });
+// the same chapters inside the app, for the Help center (it reads app/guide wherever the app folder ends up)
+mkdirSync(join(OUT, 'Email-Studio-App', 'app', 'guide'), { recursive: true });
+for (const f of readdirSync(join(SRC, 'guide')).filter((f) => f.endsWith('.md'))) writeFileSync(join(OUT, 'Email-Studio-App', 'app', 'guide', f), fill(readFileSync(join(SRC, 'guide', f), 'utf8')));
 // the studio brief, at the top of the folder: the format to give clients as their brief template
 cpSync(join(SRC, 'Email-Studio-App', 'app', 'studio-template', 'briefs', 'STUDIO-BRIEF.md'), join(OUT, 'Studio-Brief-Template.md'));
 // the brief vault: a studio brief per kind of email, with angles and blocks (the same files the app shows)

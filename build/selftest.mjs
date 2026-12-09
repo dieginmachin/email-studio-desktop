@@ -910,6 +910,39 @@ try {
     await call('/api/connections/klaviyo', 'DELETE');
     assert.ok(!(await call('/api/setup')).connections.klaviyo.set);
   });
+  await t('Help center: the guide is served by chapter and section, and a question is answered from it as a stream', async () => {
+    const g = await call('/api/help');
+    assert.ok(g.chapters.length >= 13 && g.chapters[0].id === '00-start-here');
+    const refs = g.chapters.find((c) => c.id === '12-references');
+    assert.ok(refs.sections.some((s) => s.id === 'connecting-klaviyo' && /Read-only Key/.test(s.md)));
+    assert.ok(!JSON.stringify(g).includes('{{VERSION}}'), 'placeholders are filled');
+    await assert.rejects(call('/api/help/ask', 'POST', { q: 'a' }), /Ask a question/);
+    // listen first, then ask: the answer arrives as 'help' events
+    const ctl = new AbortController();
+    const stream = await fetch(`http://127.0.0.1:${port}/api/events`, { signal: ctl.signal });
+    const reader = stream.body.getReader();
+    const asked = await call('/api/help/ask', 'POST', { q: 'How do I connect Klaviyo?', page: 'Help center' });
+    assert.ok(asked.id && asked.sections.some((s) => s.chapter === '12-references'));
+    let buf = '', done = null, deltas = 0;
+    const until = Date.now() + 15000;
+    while (!done && Date.now() < until) {
+      const { value, done: end } = await reader.read();
+      if (end) break;
+      buf += Buffer.from(value).toString();
+      for (const block of buf.split('\n\n').slice(0, -1)) {
+        if (!block.startsWith('event: help')) continue;
+        const ev = JSON.parse(block.split('\ndata: ')[1]);
+        if (ev.id !== asked.id) continue;
+        if (ev.kind === 'delta') deltas++;
+        if (ev.kind === 'done') done = ev;
+      }
+      buf = buf.slice(buf.lastIndexOf('\n\n') + 2);
+    }
+    ctl.abort();
+    assert.ok(done && !done.error && deltas > 3, 'the answer streamed');
+    assert.match(done.text, /\[\[ch:12-references#/);
+    assert.match(done.text, /\[\[tour:klaviyo\]\]/);
+  });
   await t('the scheduler plans newly ready briefs', async () => {
     rmSync(join(studio, 'brands', 'northwind-apparel', 'board.json'));
     const r = await call('/api/scheduler/run', 'POST');

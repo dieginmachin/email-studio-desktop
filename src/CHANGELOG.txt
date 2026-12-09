@@ -1,7 +1,21 @@
 EMAIL STUDIO: CHANGELOG
 Free updates for every 1.x buyer. Your studio (brands, rule books, libraries, emails, settings) is kept when you update.
 
-v1.2.1 ({{DATE}}): Klaviyo in the setup, and a public home on GitHub
+v1.2.2 ({{DATE}}): The Help center
+- Help (bottom of the menu) is now a Help center, inside the app:
+  - Ask: type a question in your own words. Matching parts of the guide show as you type (free), and Claude writes a
+    short answer from the guide, with where it comes from, a tour to watch and the page to open.
+  - Tours: six guided walks over the real screens (the menu, References, remix and presentations, Klaviyo, a week from
+    brief to approved, doing the setup again). Each step lights up what it talks about. Esc leaves a tour.
+  - How an email moves: the eight stages, one click each.
+  - The guide: every chapter readable in the app, with a contents list and search.
+- Help answers are quick and cheap: that Claude starts without your connectors, plugins or tools, on the small model.
+- Fixed: a studio tab left open from before an update could keep a newer tab from getting live updates. Tabs on
+  different versions no longer share one connection.
+- The Help center's Claude only reads the guide and can't see your studio. For your own emails and jobs, ⌘K is still
+  the Claude that can.
+
+v1.2.1 (2026-12-09): Klaviyo in the setup, and a public home on GitHub
 - The setup has a Klaviyo step (optional): paste a read-only key and your templates are in References when you finish.
   It also shows how to add Klaviyo's own connector for Claude, if you want to ask Claude about your account.
 - Do the setup again any time: Settings → Setup → Run setup again. Nothing is lost and every step can be skipped.

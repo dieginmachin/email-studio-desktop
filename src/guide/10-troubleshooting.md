@@ -1,5 +1,11 @@
 # 10 · Troubleshooting
 
+## Ask the Help center first
+**Help** (bottom of the menu) answers questions from this guide. Type the symptom in your own words: the matching parts
+of the guide show as you type, and Claude writes a short answer with the steps, a tour to watch when there is one, and
+the page to open. It reads only the guide. For a question about your own emails, brands or jobs ("why is this brief
+blocked?"), ask the studio's Claude with ⌘K: that one can look at them.
+
 | Symptom | Fix |
 |---|---|
 | The installer stops with ✗ | Read its message and the last lines of `install.log`. Fix it and run the installer again: finished steps are skipped. |

@@ -3,6 +3,7 @@ import { findDesign } from './canvas.js';
 import { waitingCount } from './flow.js';
 import { viewBrandsCanvas } from './brands.js';
 import { viewReferences } from './refs.js';
+import { helpEvent, viewHelp as viewHelpCenter } from './help.js';
 import { batchStrip, loadBatches, openNewBatch } from './batches.js';
 import { initChat, chatEvent, askClaude, toggle as toggleClaude } from './chat.js';
 // the Review Desk (an iframe in the card) asks Claude about a finding: the chat opens here with it
@@ -141,7 +142,10 @@ function sharedEvents(url, names) {
   const listeners = {};
   const shim = { addEventListener: (n, fn) => (listeners[n] ||= []).push(fn), onerror: null, onopen: null };
   const fire = (n, data) => (listeners[n] || []).forEach((fn) => fn({ data }));
-  const ch = 'BroadcastChannel' in window ? new BroadcastChannel('email-studio-events') : null;
+  // Tabs share one connection only with tabs that listen for the same events: a tab left open from before an update
+  // would otherwise lead, and never pass on the events it doesn't know.
+  const key = `email-studio-events:${names.join(',')}`;
+  const ch = 'BroadcastChannel' in window ? new BroadcastChannel(key) : null;
   const lead = () => {
     const es = new EventSource(url);
     for (const n of names) es.addEventListener(n, (e) => { fire(n, e.data); ch?.postMessage({ n, data: e.data }); });
@@ -150,12 +154,12 @@ function sharedEvents(url, names) {
     return new Promise(() => {}); // hold the lock for as long as this tab lives
   };
   if (ch) ch.onmessage = (m) => { const { n, data } = m.data || {}; if (n === '__error') shim.onerror?.(); else if (n === '__open') shim.onopen?.(); else if (n) fire(n, data); };
-  if (ch && navigator.locks) navigator.locks.request('email-studio-events', lead);
+  if (ch && navigator.locks) navigator.locks.request(key, lead);
   else lead();
   return shim;
 }
 function connect() {
-  const es = sharedEvents('/api/events', ['job', 'feed', 'email', 'step', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio']);
+  const es = sharedEvents('/api/events', ['job', 'feed', 'email', 'step', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio', 'help']);
   let t = null;
   const soon = (fn) => {
     clearTimeout(t);
@@ -183,6 +187,7 @@ function connect() {
   });
   es.addEventListener('email', () => soon(refresh));
   es.addEventListener('chat', (e) => chatEvent(JSON.parse(e.data)));
+  es.addEventListener('help', (e) => helpEvent(JSON.parse(e.data)));
   es.addEventListener('slack', async () => { await loadSlack(CANVAS); soon(refresh); });
   es.addEventListener('batch', async () => { await loadBatches(CANVAS); soon(refresh); });
   // the Bouncer and the maker report each step: the Studio's rows and card follow them live
@@ -361,7 +366,7 @@ function renderShell() {
   const main = h('main', { class: 'main' });
   $app.className = '';
   put($app, h('div', { class: 'shell' }, side, h('div', { class: 'main-wrap' }, bars, main)));
-  ({ design: (m) => viewDesign(m, CANVAS), requests: viewRequests, activity: viewActivity, brands: viewBrands, references: (m) => viewReferences(m, CANVAS), settings: viewSettings, metrics: viewMetrics, help: viewHelp })[S.view](main);
+  ({ design: (m) => viewDesign(m, CANVAS), requests: viewRequests, activity: viewActivity, brands: viewBrands, references: (m) => viewReferences(m, CANVAS), settings: viewSettings, metrics: viewMetrics, help: (m) => viewHelpCenter(m, CANVAS) })[S.view](main);
 }
 // what the canvas needs from the app (it lives in canvas.js)
 const CANVAS = {
@@ -1623,27 +1628,6 @@ async function viewRequests(main) {
 document.addEventListener('focusin', (e) => { if (e.target.closest?.('.req-new, .req-reply')) { REQ.focused = { el: e.target }; REQ.typedOnce = true; } });
 document.addEventListener('selectionchange', () => { const el = REQ.focused?.el; if (el && document.activeElement === el) Object.assign(REQ.focused, { start: el.selectionStart, end: el.selectionEnd }); });
 document.addEventListener('focusout', (e) => { if (REQ.focused?.el === e.target && e.relatedTarget) REQ.focused = null; });
-
-// ======================================================================================================================
-// Help
-// ======================================================================================================================
-function viewHelp(main) {
-  const qa = [
-    ['A week, start to finish', 'Friday: Plan next week (or let the Friday job do it). Read the plan and send the client questions yourself. Press Build for the planned emails. Review each one: Approve, or Request changes (a new version is made; every version is kept in 🗄 Superseded). In Figma, set the links with your email plugin and export. Tick the two checks in the review panel.'],
-    ['What “reshuffle only” means', 'The studio never draws a new element. It clones the brand’s approved emails and rows, then reorders, resizes, flips, and swaps copy and photos. That’s why the brand’s own look survives, and why every row on the card is labeled Observed, Inferred or Substituted.'],
-    ['Verdicts', 'NOT READY: a hard rule failed or a row has no label. UNVERIFIED: no failures, but a person hasn’t confirmed the links and the HTML export. READY WITH SUBSTITUTIONS: all good; some photos or copy were swapped (listed). READY: all good.'],
-    ['The copy check', 'After every build the reviewer reads every client comment (the task’s comments and replies, Figma comments on the email, messages you paste from Slack or email), applies the client’s changes over the brief, newest first, and compares every word on the email. BOUNCE: some copy differs, isn’t in the brief, or a brief line is missing. ADMIT WITH PATCHES: it matches, relying on client changes or product pages. ADMIT: the email is the brief, word for word. In the review panel: Add these to my notes for the maker, Leave as is (accept a difference on this email), Paste a message, Check again.'],
-    ['“Claude: sign in needed”', 'Settings → Connections → Sign in. A Terminal window opens; sign in to claude.ai in your browser.'],
-    ['Figma says it needs authentication', 'Settings → Connections → Figma for Claude → Connect. Allow access in the browser. Then Test.'],
-    ['A job failed', 'Activity shows why in one line. Press Retry. If it says “usage limit”, wait for your plan to reset. Every agent’s full log is in the logs folder.'],
-    ['It bills an API key, not my plan', 'ANTHROPIC_API_KEY is set on your computer. Remove it from your shell profile, open a new terminal, sign in again.'],
-    ['Where are my files?', 'Everything is in your studio folder (Settings → Open studio folder): brands/<brand>/ has the rule book, the library, the week plans and one folder per email. Back up that folder and you have everything.'],
-  ];
-  add(main, 
-    h('div', { class: 'head' }, h('div', {}, h('h1', {}, 'Help'), h('p', { class: 'muted' }, 'The full guide is next to the app: Email-Studio-Guide.html.')), h('button', { onclick: () => api('/api/open', { method: 'POST', body: { what: 'guide' } }) }, 'Open the guide folder')),
-    h('div', { class: 'stack' }, qa.map(([q, a]) => h('details', { class: 'card flat' }, h('summary', {}, q), h('p', { class: 'muted', style: { marginTop: '8px' } }, a)))),
-  );
-}
 
 // a browser that can install the studio as an app (Chrome, Edge) offers it here; Settings shows the button
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); window.__installApp = e; });
