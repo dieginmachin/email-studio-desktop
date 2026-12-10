@@ -4,8 +4,9 @@
 //   Add       drop files or paste links (Claude adds what it finds through its connectors the same way)
 //   Pick      only pictures marked "In the emails" go to the next build; reference designs are inspiration only
 //   Pinterest the board's folder opens in Finder, ready to drag onto a Pinterest board (no Pinterest connector yet)
-const B = { X: null, el: null, ws: null, lead: null, data: null, busy: '', pom: false, count: 6, idea: '', brief: '' };
-const ORDER = ['pomelli', 'generated', 'product', 'site', 'about', 'social', 'found', 'upload', 'logo', 'reference'];
+const B = { X: null, el: null, ws: null, lead: null, data: null, busy: '', pom: false, count: 6, idea: '', brief: '', cap: null };
+const ORDER = ['pomelli', 'generated', 'product', 'site', 'about', 'social', 'found', 'upload', 'logo', 'competitor', 'lookalike', 'pinterest', 'emailref', 'link', 'reference'];
+const REF = new Set(['reference', 'competitor', 'lookalike', 'pinterest', 'emailref', 'link']);
 
 export function initBoard(X) {
   B.X = X;
@@ -21,6 +22,16 @@ async function load() {
   draw();
 }
 const api = (path, method = 'POST', body = {}) => B.X.api(`/api/inspo/${B.ws}/${B.lead}${path}`, { method, body });
+// gather: a site that blocks automated readers answers "blocked", and your browser reads it instead
+async function gather() {
+  const r = await api('/gather');
+  if (r.blocked) await capture();
+  else if (r.failed?.length && !r.added) B.X.toast(`Nothing new came in: ${r.failed[0].error}`);
+}
+async function capture() {
+  B.cap = await api('/capture');
+  try { await navigator.clipboard.writeText(B.cap.script); B.cap.copied = true; } catch {}
+}
 async function act(name, fn) {
   B.busy = name; draw();
   try { await fn(); } catch (e) { B.X.toast(e.message); }
@@ -29,7 +40,7 @@ async function act(name, fn) {
 
 export async function openBoard(ws, lead) {
   if (B.el) closeBoard();
-  Object.assign(B, { ws, lead, data: null, pom: false, brief: '' });
+  Object.assign(B, { ws, lead, data: null, pom: false, brief: '', cap: null });
   const h = B.X.h;
   B.el = h('div', { class: 'ib-back', onmousedown: (e) => { if (e.target === B.el) closeBoard(); } },
     h('div', { class: 'ib-panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Lead board' }));
@@ -40,7 +51,7 @@ export async function openBoard(ws, lead) {
   draw();
   await load();
   // a board that was never gathered gathers itself on first open
-  if (B.data && !B.data.items?.length && !B.data.error) act('gather', () => api('/gather'));
+  if (B.data && !B.data.items?.length && !B.data.error && !B.data.blocked) act('gather', gather);
 }
 export function closeBoard() {
   if (!B.el) return;
@@ -67,20 +78,26 @@ function draw() {
         h('p', { class: 'meta' }, d ? `${items.length} picture${items.length === 1 ? '' : 's'} · ${picked.length} go into the emails${d.website ? ` · ${host(d.website)}` : ''}` : 'Opening…')),
       h('button', { class: 'small ghost', 'aria-label': 'Close', onclick: closeBoard }, '✕')),
     h('div', { class: 'ib-bar' },
-      h('button', { class: 'small', disabled: !!B.busy, onclick: () => act('gather', () => api('/gather')) }, B.busy === 'gather' ? 'Reading the website…' : 'Gather from the website'),
+      h('button', { class: 'small', disabled: !!B.busy, onclick: () => act('gather', gather) }, B.busy === 'gather' ? 'Reading the website…' : 'Gather from the website'),
       h('button', { class: `small${B.pom || watch ? ' on' : ''}`, onclick: () => { B.pom = !B.pom; draw(); } }, watch ? `Pomelli · ${watch.got} of ${watch.want} in` : 'Make images with Pomelli'),
       h('label', { class: 'btn small' }, 'Add pictures', h('input', { type: 'file', multiple: true, accept: 'image/*', hidden: true, onchange: (e) => addFiles(e.target.files) })),
       h('button', { class: 'small ghost', onclick: () => addLink() }, 'Paste a link'),
       h('span', { class: 'ib-sp' }),
+      d?.doc ? h('a', { class: 'btn small', href: d.doc, target: '_blank', rel: 'noopener' }, 'Open the lead doc') : null,
       h('button', { class: 'small ghost', title: 'Opens the board’s folder: drag the pictures onto a Pinterest board', onclick: () => api('/open').then(() => X.toast('The board’s folder is open: drag the pictures onto your Pinterest board.')) }, 'Open folder for Pinterest')),
+    d?.waiting?.kind === 'mine' ? h('div', { class: 'ib-pom ib-wait' },
+      h('div', { class: 'ib-pom-l' }, h('b', {}, 'The workflow is waiting for your references'), h('p', { class: 'meta' }, 'Claude has added what it found. Add your own pictures (drop them here) and links (Paste a link takes a picture or any page), then carry on: the plan and the lead doc come next.')),
+      h('div', { class: 'ib-pom-r' }, h('button', { class: 'small primary', onclick: () => act('go', () => B.X.api(`/api/workflows/runs/${d.waiting.run}/continue`, { method: 'POST', body: {} })) }, 'Done: carry on'))) : null,
+    B.cap || (d?.blocked && !d?.captured) ? capturePanel(h, d) : null,
     B.pom || watch ? pomelliPanel(h, watch) : null,
     h('div', { class: 'ib-scroll', ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); addFiles(e.dataTransfer.files); } },
       d?.error ? h('p', { class: 'meta' }, d.error) : null,
       d && !items.length && !B.busy ? h('div', { class: 'ib-empty' }, h('b', {}, 'Nothing on the board yet'), h('p', {}, 'Gather from the website, make images with Pomelli, or drop pictures here. Claude adds what it finds online while it researches.')) : null,
       groups.map(([k, list]) => h('section', { class: 'ib-g' },
-        h('h3', {}, list[0].label, h('span', { class: 'meta' }, k === 'reference' ? ' · inspiration only, never shown in the emails' : ` · ${list.filter((x) => x.pick).length} of ${list.length} in the emails`)),
+        h('h3', {}, list[0].label, h('span', { class: 'meta' }, REF.has(k) ? ' · inspiration only, never shown in the emails' : ` · ${list.filter((x) => x.pick).length} of ${list.length} in the emails`)),
         h('ul', { class: 'ib-grid' }, list.map((x) => h('li', { class: `ib-it${x.pick ? ' pick' : ''}${x.usable ? '' : ' ref'}` },
-          h('a', { class: 'ib-img', href: x.url, target: '_blank', rel: 'noopener', title: x.title || '' }, h('img', { src: x.url, alt: x.title || '', loading: 'lazy' })),
+          x.url ? h('a', { class: 'ib-img', href: x.url, target: '_blank', rel: 'noopener', title: x.title || '' }, h('img', { src: x.url, alt: x.title || '', loading: 'lazy' }))
+            : h('a', { class: 'ib-img ib-link', href: x.page, target: '_blank', rel: 'noopener', title: x.page }, host(x.page) || 'Link'),
           h('div', { class: 'ib-t' },
             h('span', { class: 'ib-title', title: x.title }, x.title || x.label),
             h('span', { class: 'ib-from' }, x.page ? h('a', { href: x.page, target: '_blank', rel: 'noopener', title: x.page }, `${host(x.page) || 'Figma'} ↗`) : x.by && x.by !== 'studio' ? `by ${x.by}` : x.label)),
@@ -88,6 +105,19 @@ function draw() {
             x.usable ? h('button', { class: `ib-pick${x.pick ? ' on' : ''}`, 'aria-pressed': String(!!x.pick), onclick: () => api(`/${x.id}`, 'PUT', { pick: !x.pick }).then((r) => { B.data = r; draw(); }) }, x.pick ? '✓ In the emails' : 'Use in emails') : null,
             h('button', { class: 'ib-x', 'aria-label': 'Remove from the board', title: 'Remove', onclick: () => api(`/${x.id}`, 'DELETE').then((r) => { B.data = r; draw(); }) }, '×'))))))),
       B.busy && B.busy !== 'gather' ? h('p', { class: 'meta' }, 'Adding…') : null));
+}
+
+function capturePanel(h, d) {
+  const host = (() => { try { return new URL(d?.website).hostname.replace(/^www\./, ''); } catch { return 'The site'; } })();
+  return h('div', { class: 'ib-pom ib-cap' },
+    h('div', { class: 'ib-pom-l' },
+      h('b', {}, `${host} blocks automated readers: read it in your browser`),
+      h('p', { class: 'meta' }, B.cap?.copied ? 'The capture script is copied.' : 'Copy the capture script.', ' Open the site in Chrome, then paste the script in the console (View → Developer → JavaScript Console), or ask Claude in Chrome to run it on the page. It reads the logo, colours, fonts, products with prices, the story and the pictures as you see them, and saves one file to Downloads. The app is watching for it: the board fills in by itself.'),
+      B.cap && !B.cap.copied ? h('textarea', { class: 'ib-brief', readonly: true, rows: 4 }, B.cap.script) : null),
+    h('div', { class: 'ib-pom-r' },
+      h('button', { class: 'small primary', onclick: () => act('cap', async () => { await capture(); if (B.cap?.copied) B.X.toast('Capture script copied.'); }) }, B.cap ? 'Copy it again' : 'Copy the capture script'),
+      d?.website ? h('a', { class: 'btn small', href: d.website, target: '_blank', rel: 'noopener' }, 'Open the site') : null,
+      d?.capturing || B.cap ? h('span', { class: 'meta' }, 'Watching Downloads…') : null));
 }
 
 function pomelliPanel(h, watch) {
@@ -122,11 +152,12 @@ async function addFiles(files) {
   });
 }
 async function addLink() {
-  const url = prompt('Link to a picture (and, after a space, the page it is on):');
+  const url = prompt('A link to a picture (and, after a space, the page it is on), or to any page (the app takes its picture or keeps the link):');
   if (!url) return;
-  const [src, page] = url.trim().split(/\s+/);
+  const [a, b] = url.trim().split(/\s+/);
+  const isPic = /\.(jpe?g|png|webp|gif)(\?|$)/i.test(a) || !!b;
   await act('add', async () => {
-    const r = await api('', 'POST', { items: [{ url: src, page: page || null, kind: 'found', title: '' }] });
+    const r = await api('', 'POST', { items: [isPic ? { url: a, page: b || null, kind: 'upload', title: '', by: 'you' } : { page: a, kind: 'link', title: '', by: 'you' }] });
     if (r.failed?.length) B.X.toast(`Couldn’t add it: ${r.failed[0].error}`);
   });
 }

@@ -6,6 +6,19 @@ import { startTour } from './help.js';
 import { wire } from './wire.js';
 
 export const NEWS = [
+  { version: '1.2.3', headline: 'A new lead, start to finish: its brand, references, your picks and one doc', items: [
+    { tag: 'new', art: 'lead', short: 'New lead workflow', title: 'New lead: brand, references, one doc',
+      text: 'One workflow for a pitch. It reads the lead’s brand from its website (logo, colours, type, products with prices, its story) and writes its guidelines. Claude then gathers references by itself: the lead’s own socials, competitors, lookalike sites, Pinterest pins and emails from Really Good Emails, each with its page. The run waits for your own pictures and links, then plans the email and three ad concepts.',
+      where: ['Menu', 'Workflows', 'New lead: brand, references, one doc'], act: 'workflows', label: 'Open Workflows' },
+    { tag: 'new', art: 'board', short: 'One doc per lead', title: 'One doc per lead, with everything in it',
+      text: 'The brand, what we saw, every reference grouped by where it came from, the ad concepts drawn on the brand’s own pictures, the email designs and the presentation: how each email was made, step by step, with the page behind every picture and price. It is made again by itself when a build for the lead finishes.',
+      where: ['Lead board', 'Open the lead doc'], act: 'workflows', label: 'Open Workflows' },
+    { tag: 'new', art: 'plug', short: 'Sites that block bots', title: 'Sites that block bots, read in your browser',
+      text: 'When a website turns automated readers away, Gather from the website gives you a small capture script instead. Run it on the site in Chrome, or ask Claude in Chrome to run it. It saves one file to Downloads, and the board, the brand card and the guidelines fill in by themselves.',
+      where: ['Lead board', 'Gather from the website'], act: 'workflows', label: 'Open Workflows' },
+    { tag: 'changed', art: 'board', title: 'Links on the board',
+      text: 'Paste a link to any page, not only a picture: the board takes the page’s own picture, or keeps the link. Competitors, lookalikes, Pinterest and email references are marked as inspiration only, never used in the emails.' },
+  ] },
   { version: '1.2.2', headline: 'Activity on every page, a wireframe for every design, help inside the app', items: [
     { tag: 'new', art: 'lead', short: 'New brands in the chat', title: 'A new brand or lead, set up in one card',
       text: 'Paste a website the studio doesn’t know into the chat and a setup card comes first: the brand as read from its site (logo, colours, font, language, products with prices, its story), then lead or client, what to make, whose layouts to start from, research and copy. One press, and Claude works from all of it.',

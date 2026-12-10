@@ -203,6 +203,8 @@ export async function readLead(url, { force = false } = {}) {
   if (!host) throw new Error('Give the brand’s website as a link.');
   const cached = readJson(cacheFile(host), null);
   if (cached && !force && Date.now() - Date.parse(cached.readAt || 0) < 6 * 3600e3) return cached;
+  // read in your browser because the site blocks automated readers: kept until you capture it again
+  if (cached?.captured && !force) return cached;
   const home = `https://${host}/`;
   const pages = [];
   const card = { slug: slugify(host.split('.')[0]), name: null, website: home, host, readAt: new Date().toISOString(), error: null, checked: false };
@@ -255,6 +257,7 @@ export async function readLead(url, { force = false } = {}) {
     card.sources = { colours: 'site CSS', fonts: 'site CSS + Google Fonts', logo: card.logo ? 'home page header' : card.logoInline ? 'inline SVG in the header (take it from a screenshot)' : 'not found', about: card.about?.text ? card.about.url : null, products: p.from };
     if (s.error && !card.colours.length) card.note = `Colours and fonts couldn’t be read from the stylesheets (${s.error}).`;
   }
+  if (card.error && cached?.captured) return { ...cached, note: `Read again just now and the site still blocks automated readers (${card.error}); this is what your browser read.` };
   card.name = card.name || host.split('.')[0].replace(/(^|-)([a-z])/g, (_, a, c) => (a ? ' ' : '') + c.toUpperCase());
   card.pages = pages;
   mkdirSync(LEADS, { recursive: true });
@@ -290,14 +293,17 @@ const SAFE_SLUG = /^[a-z0-9][a-z0-9-]{0,60}$/;
 export async function startLead({ url, settings = {}, text = '', figma = [] }) {
   const s = settings || {};
   const card = await readLead(url);
-  const name = String(s.name || card.name || '').trim().slice(0, 60) || card.host;
-  const pslug = slugify(name);
+  // a site that is already a lead stays where it was filed, under the same card
+  const prior = known().get(card.host);
+  const had = prior?.kind === 'prospect' && !s.workspace ? prior : null;
+  const name = String(s.name || had?.name || card.name || '').trim().slice(0, 60) || card.host;
+  const pslug = had?.slug || slugify(name);
   const kind = s.kind === 'client' ? 'client' : 'lead';
   const make = (MAKE[s.make] || MAKE.one)(Math.max(1, Math.min(12, Number(s.count) || 0)) || null);
   const all = brandSlugs().map((slug) => ({ slug, ...(brandJson(slug) || {}) }));
   const from = s.from && s.from !== 'closest' && SAFE_SLUG.test(s.from) && all.some((b) => b.slug === s.from) ? s.from : null;
   // where it is filed: a lead in a prospects workspace; a new client in a place of its own
-  let ws = kind === 'lead' && SAFE_SLUG.test(String(s.workspace || '')) ? all.find((b) => b.slug === s.workspace && b.prospects) : null;
+  let ws = kind === 'lead' && SAFE_SLUG.test(String(s.workspace || had?.brand || '')) ? all.find((b) => b.slug === (s.workspace || had.brand) && b.prospects) : null;
   let made = null;
   if (!ws) {
     if (kind === 'lead') ws = all.find((b) => b.prospects) || null;
@@ -330,7 +336,7 @@ export async function startLead({ url, settings = {}, text = '', figma = [] }) {
     'LEAD SETUP. The person chose all of this in the app’s setup card a moment ago; it is settled, so do not ask about any of it again.',
     `- Brand: ${name} · ${card.website} · ${kind === 'client' ? 'a new client that has no approved emails yet' : 'a lead, NOT a client yet (this is a pitch: it has to impress)'}.`,
     `- Filed in: the workspace "${ws.name}" (brand slug ${ws.slug})${made ? ', which the app just created' : ''}. Every brief and email for ${name} goes there, never anywhere else.`,
-    `- Its brand card is saved at ${rel}. The app read it from the website seconds ago: logo, colours, fonts, language, what the brand says about itself (about), products with real prices, offers found on the page, where people sign up, photos. Read that file FIRST with Read. Do not fetch the home page again; open another page of the site only for something the card lacks.${card.error ? ` The site could not be read (${card.error}); work from what the person wrote and say so.` : ''}${card.about?.pictures?.length && !card.about.text ? ` Its about page has no words: the story is typed inside pictures, kept at ${card.about.pictures.map((x) => x.file).join(', ')}. Open them with Read and take the brand story from what they say.` : card.about?.error ? ` Its about page (${card.about.url}) could not be read by the app (${card.about.error}); try it once with WebFetch, and if it still fails, write the brand story from the home page words and mark it [confirm with the client].` : ''}`,
+    `- Its brand card is saved at ${rel}. The app read it from the website seconds ago: logo, colours, fonts, language, what the brand says about itself (about), products with real prices, offers found on the page, where people sign up, photos. Read that file FIRST with Read${existsSync(join(dir, `${pslug}.guidelines.md`)) ? `, then its guidelines at brands/${ws.slug}/prospects/${pslug}.guidelines.md (logo, colours, type, products and prices, story: the lead's main guidelines)` : ''}.${card.captured ? ' The site blocks automated readers, so it was read in the person’s own browser: do not try to fetch it (WebFetch gets a 403); everything it showed is in the card.' : ''} Do not fetch the home page again; open another page of the site only for something the card lacks.${card.error ? ` The site could not be read (${card.error}); work from what the person wrote and say so.` : ''}${card.about?.pictures?.length && !card.about.text ? ` Its about page has no words: the story is typed inside pictures, kept at ${card.about.pictures.map((x) => x.file).join(', ')}. Open them with Read and take the brand story from what they say.` : card.about?.error ? ` Its about page (${card.about.url}) could not be read by the app (${card.about.error}); try it once with WebFetch, and if it still fails, write the brand story from the home page words and mark it [confirm with the client].` : ''}`,
     `- Make: ${make.ask}`,
     `- Layouts: ${from ? `each email starts from an approved design of "${fromName}" only (the card says so; the studio’s matcher follows it).` : 'each email starts from the closest approved design across every brand in the studio (the matcher does this before each build; you do not pick).'} Only the structure is borrowed. Colours, fonts, logo, photos and words are ${name}’s.`,
     s.research

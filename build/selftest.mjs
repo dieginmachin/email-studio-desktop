@@ -975,10 +975,52 @@ try {
     assert.equal(none.built, false);
   });
 
+  await t('A site that blocks bots: the capture file becomes the card, the board and the guidelines; one doc per lead', async () => {
+    const ws = (await call('/api/organize', 'POST', { action: 'create', name: 'Walled Leads', prospects: true })).created;
+    mkdirSync(join(studio, 'brands', ws, 'prospects'), { recursive: true });
+    writeFileSync(join(studio, 'brands', ws, 'prospects', 'iron-shop.json'), JSON.stringify({ slug: 'iron-shop', name: 'Iron Shop', website: 'https://iron-shop.example/', host: 'iron-shop.example', error: 'The website couldn’t be read (the site answered 403).', language: { code: 'es' } }));
+    const before = await call(`/api/inspo/${ws}/iron-shop`);
+    assert.match(before.blocked, /403/, 'the board says the site blocks automated readers');
+    const g = await call(`/api/inspo/${ws}/iron-shop/gather`, 'POST', {});
+    assert.equal(g.blocked, true, 'gathering a walled site asks for the browser instead of failing');
+    const cap = await call(`/api/inspo/${ws}/iron-shop/capture`, 'POST', {});
+    assert.match(cap.script, /email-studio-capture-/);
+    assert.match(cap.file, new RegExp(cap.token));
+    new Function(`return async () => ${cap.script}`); // the script parses
+    const png = Buffer.alloc(3000, 9).toString('base64');
+    await assert.rejects(call(`/api/inspo/${ws}/iron-shop/capture/import`, 'POST', { v: 1, url: 'https://other.example/', host: 'other.example' }), /other\.example/);
+    const imp = await call(`/api/inspo/${ws}/iron-shop/capture/import`, 'POST', { v: 1, token: cap.token, url: 'https://iron-shop.example/', host: 'iron-shop.example', at: new Date().toISOString(), lang: 'es', colours: [{ value: '#111111', count: 9 }, { value: '#ffd400', count: 5 }], fonts: [{ value: 'Oswald', count: 3 }], products: [{ name: 'Whey 2 kg', price: '₲ 450.000', was: '₲ 600.000', url: 'https://iron-shop.example/p/whey', image: 'https://iron-shop.example/w.jpg' }], about: { url: 'https://iron-shop.example/nosotros', text: 'Desde 2010 en Asunción.' }, items: [{ kind: 'logo', title: 'Logo', src: 'https://iron-shop.example/logo.png', page: 'https://iron-shop.example/', name: 'x.png', data: png }, { kind: 'product', title: 'Whey 2 kg', src: 'https://iron-shop.example/w.jpg', page: 'https://iron-shop.example/p/whey', name: 'x.jpg', data: png }] });
+    assert.equal(imp.products, 1);
+    const card = JSON.parse(readFileSync(join(studio, 'brands', ws, 'prospects', 'iron-shop.json'), 'utf8'));
+    assert.ok(card.captured && !card.error && card.colours[1].value === '#ffd400', 'the card is what the browser read');
+    assert.match(readFileSync(join(studio, 'brands', ws, 'prospects', 'iron-shop.guidelines.md'), 'utf8'), /Whey 2 kg: ₲ 450\.000/);
+    const after = await call(`/api/inspo/${ws}/iron-shop`);
+    assert.equal(after.blocked, null);
+    assert.equal(after.items.length, 2);
+    assert.ok(after.items.every((x) => x.by === 'your browser' && x.page), 'every picture keeps the page it came from');
+    // a link without a picture stays on the board as a link, and is inspiration only
+    const lk = await call(`/api/inspo/${ws}/iron-shop`, 'POST', { items: [{ kind: 'competitor', page: 'http://127.0.0.1:9/', title: 'A rival' }] });
+    const rival = lk.items.find((x) => x.kind === 'competitor');
+    assert.ok(rival && !rival.url && !rival.usable && rival.page, 'a link without a picture is kept as a link');
+    await assert.rejects(call(`/api/inspo/${ws}/iron-shop`, 'POST', { items: [{ kind: 'pinterest' }] }).then((r) => { if (r.failed?.length) throw new Error(r.failed[0].error); }), /Give a picture/);
+    // the doc: Claude's words plus everything the lead has, in one folder that works on its own
+    await call(`/api/lead-doc/${ws}/iron-shop`, 'POST', { diagnosis: { headline: 'Descuentos fuertes, ningún correo.', findings: [{ t: 'Precios', s: 'Whey 2 kg a ₲ 450.000.' }] }, ads: [{ angle: 'Reposición', hook: 'Se te acaba', headline: 'Tu whey, a tiempo', body: 'Te avisamos.', cta: 'Pedir', picture: after.items.find((x) => x.kind === 'product').id }] });
+    const doc = await call(`/api/lead-doc/${ws}/iron-shop/build`, 'POST', {});
+    assert.equal(doc.ads, 1);
+    const html = await (await fetch(base + doc.url)).text();
+    for (const s of ['Iron Shop', 'Lo que vimos', 'Conceptos de anuncios', 'Tu whey, a tiempo', 'Whey 2 kg', 'Competitor', '#ffd400']) assert.ok(html.includes(s), `the doc shows ${s}`);
+    const img = html.match(/src="(img\/b-[^"]+)"/)[1];
+    assert.equal((await fetch(base + doc.url + img)).status, 200, 'its pictures are served beside it');
+    assert.equal((await fetch(base + doc.url + 'doc.json')).status, 404);
+    assert.equal((await call(`/api/inspo/${ws}/iron-shop`)).doc, doc.url, 'the board links the doc');
+  });
+
   await t('Workflows: the library installs, its steps can be changed, and a run stops cleanly when a step fails', async () => {
     const lib = await call('/api/workflows');
-    assert.ok(['lead-pitch', 'lead-board', 'client-welcome'].every((id) => lib.library.some((w) => w.id === id)));
-    for (const w of lib.library) for (const st of w.steps) assert.ok(['lead', 'board', 'pomelli', 'pick', 'claude', 'pinterest'].includes(st.kind), `${w.id}: ${st.kind} is a step the runner knows`);
+    assert.ok(['lead-pitch', 'lead-board', 'client-welcome', 'lead-doc'].every((id) => lib.library.some((w) => w.id === id)));
+    const ld = lib.library.find((w) => w.id === 'lead-doc');
+    assert.deepEqual(ld.steps.map((x) => x.kind), ['lead', 'brand', 'refs', 'mine', 'make', 'doc'], 'brand first, references by themselves, then yours, then the doc');
+    for (const w of lib.library) for (const st of w.steps) assert.ok(['lead', 'board', 'pomelli', 'pick', 'claude', 'pinterest', 'brand', 'refs', 'mine', 'make', 'doc'].includes(st.kind), `${w.id}: ${st.kind} is a step the runner knows`);
     await assert.rejects(call('/api/workflows/lead-board/run', 'POST', { inputs: { url: 'x.example' } }), /Install/);
     const inst = await call('/api/workflows/lead-board/install', 'POST', {});
     assert.ok(inst.installed.some((w) => w.id === 'lead-board'));

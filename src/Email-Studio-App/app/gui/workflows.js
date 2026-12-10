@@ -5,7 +5,8 @@ import { showChat } from './chat.js';
 const W = { X: null, root: null, data: null, open: null, form: {}, tuning: null, brands: [] };
 const WHO = { app: ['The app', 'No AI, seconds'], you: ['You', 'The run waits for you'], claude: ['Claude', 'Uses your Claude plan'] };
 const STATE = { todo: 'To do', running: 'Running', waiting: 'Needs you', done: 'Done', skipped: 'Skipped', failed: 'Failed', stopped: 'Stopped' };
-const ART = { pitch: '✦', board: '▦', welcome: '✉' };
+const ART = { pitch: '✦', board: '▦', welcome: '✉', doc: '▤' };
+const CLAUDE_KINDS = ['claude', 'refs', 'make'];
 
 export function viewWorkflows(main, X) {
   W.X = X;
@@ -63,7 +64,7 @@ function recipe(h, w, mine) {
       h('div', {},
         h('h3', {}, w.name),
         h('p', {}, w.summary),
-        h('div', { class: 'wf-uses' }, (w.uses || []).map((u) => h('span', { class: `chip ${u === 'claude' || u === 'builds' ? 'claude' : ''}` }, { website: 'Website', pomelli: 'Pomelli', claude: 'Claude', builds: 'Builds in Figma' }[u] || u))))),
+        h('div', { class: 'wf-uses' }, (w.uses || []).map((u) => h('span', { class: `chip ${u === 'claude' || u === 'builds' ? 'claude' : ''}` }, { website: 'Website', pomelli: 'Pomelli', claude: 'Claude', builds: 'Builds in Figma', browser: 'Your browser' }[u] || u))))),
     mine ? steps(h, w.steps) : h('p', { class: 'meta' }, `${w.steps.length} steps`),
     tuning ? tune(h, w) : null,
     open ? h('form', { class: 'wf-form', onsubmit: async (e) => {
@@ -113,7 +114,19 @@ function runCard(h, r) {
     h('button', { class: 'small primary', onclick: () => X.openBoard?.(r.ctx.ws, r.ctx.lead) }, 'Open the board and pick'),
     h('button', { class: 'small', onclick: () => act('continue') }, 'Picked: carry on'),
   ];
-  else if (r.state === 'running' && s?.kind === 'claude' && s.chat) ask = [h('button', { class: 'small', onclick: () => showChat(s.chat) }, 'Open the chat')];
+  else if (r.state === 'waiting' && s?.kind === 'brand') ask = [
+    h('button', { class: 'small primary', onclick: async () => { const out = await act('capture'); if (out?.script) { try { await navigator.clipboard.writeText(out.script); X.toast('Capture script copied. Open the site, paste it in the console (or ask Claude in Chrome to run it): it saves one file to Downloads and the run goes on.'); } catch { X.toast('Couldn’t copy: open the board, the script is there.'); } } } }, 'Copy the capture script'),
+    s.capture?.site ? h('a', { class: 'btn small', href: s.capture.site, target: '_blank', rel: 'noopener' }, 'Open the site') : null,
+    h('button', { class: 'small ghost', onclick: () => act('continue') }, 'Captured: carry on'),
+    h('button', { class: 'small ghost', onclick: () => act('skip') }, 'Skip'),
+  ];
+  else if (r.state === 'waiting' && s?.kind === 'mine') ask = [
+    h('button', { class: 'small primary', onclick: () => X.openBoard?.(r.ctx.ws, r.ctx.lead) }, 'Open the board: add pictures and links'),
+    h('button', { class: 'small', onclick: () => act('continue') }, 'Added mine: carry on'),
+  ];
+  else if (r.state === 'running' && s?.kind === 'doc') ask = [h('button', { class: 'small', onclick: () => act('now') }, 'Make the doc now')];
+  else if (r.state === 'running' && CLAUDE_KINDS.includes(s?.kind) && s.chat) ask = [h('button', { class: 'small', onclick: () => showChat(s.chat) }, 'Open the chat')];
+  else if (r.ctx?.doc) ask = [h('a', { class: 'btn small primary', href: r.ctx.doc, target: '_blank', rel: 'noopener' }, 'Open the lead doc')];
   else if (r.state === 'failed') ask = [h('button', { class: 'small', onclick: () => act('retry') }, 'Try the step again')];
   const done = r.steps.filter((x) => x.state === 'done').length;
   return h('article', { class: `wf-run r-${r.state}` },
@@ -124,5 +137,5 @@ function runCard(h, r) {
         ['running', 'waiting'].includes(r.state) ? h('button', { class: 'small ghost', onclick: () => { if (confirm('Stop this run? What it made stays.')) act('stop'); } }, 'Stop') : null)),
     h('div', { class: 'wf-bar', 'aria-hidden': 'true' }, r.steps.map((x) => h('i', { class: `s-${x.state}` }))),
     steps(h, r.steps, r),
-    ask ? h('div', { class: 'wf-ask' }, h('span', {}, s?.kind === 'claude' ? 'Claude is on it:' : 'Your turn:'), ask) : null);
+    ask ? h('div', { class: 'wf-ask' }, h('span', {}, CLAUDE_KINDS.includes(s?.kind) ? 'Claude is on it:' : s?.kind === 'doc' ? 'Waiting for the builds:' : r.state === 'done' ? 'Ready:' : 'Your turn:'), ask) : null);
 }

@@ -3729,3 +3729,9 @@ button.ld-chip.on { background: var(--accent); color: var(--accent-ink); }
 button.hf-src { all: unset; cursor: pointer; font-size: 11.5px; color: var(--muted); padding: 3px 7px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); }
 button.hf-src:hover { color: var(--ink); background: var(--surface-2); }
 button.hf-src:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+/* lead board: links without a picture, the capture panel, the workflow waiting on you */
+.ib-img.ib-link { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--strip); font-weight: 600; font-size: 13px; text-decoration: none; color: inherit; padding: 8px; text-align: center; word-break: break-all; }
+.ib-cap { background: color-mix(in srgb, var(--strip) 70%, #ffd400 30%); }
+.ib-wait { background: color-mix(in srgb, var(--strip) 75%, #8b5cf6 25%); }
+.ib-cap .ib-pom-r, .ib-wait .ib-pom-r { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }

@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, statSync, wri
 import { basename, join } from 'node:path';
 import { BRANDS_DIR, STUDIO_DIR, brandSlugs } from './paths.mjs';
 import { readJson, writeJson } from './store.mjs';
+import { isBlocked } from './capture.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36' };
 const tf = (id) => `${String(id).replace(/[^0-9A-Za-z-]/g, '-')}.png`;
@@ -22,7 +23,10 @@ const okSlug = (s) => /^[a-z0-9-]{1,60}$/.test(String(s || ''));
 export const KINDS = {
   site: 'From the website', product: 'Product photo', about: 'About page', logo: 'Logo', social: 'Social media',
   found: 'Found online', reference: 'Reference design', pomelli: 'Pomelli', generated: 'AI image', upload: 'Added by you',
+  competitor: 'Competitor', lookalike: 'Lookalike site', pinterest: 'Pinterest', emailref: 'Email reference', link: 'Link',
 };
+// what each kind is for, said on the board and in the lead doc
+export const REFERENCE_KINDS = new Set(['reference', 'competitor', 'lookalike', 'pinterest', 'emailref', 'link']);
 // pictures the emails may show; reference designs are inspiration only (they belong to another brand)
 const USABLE = new Set(['site', 'product', 'about', 'logo', 'social', 'found', 'pomelli', 'generated', 'upload']);
 
@@ -118,6 +122,15 @@ export function boardFile(ws, lead, name) {
   return f.startsWith(boardDir(ws, lead)) && existsSync(f) ? f : null;
 }
 
+// a page's own picture (og:image / twitter:image), for a link pasted without a picture
+async function pagePicture(page) {
+  const r = await fetch(page, { headers: { ...UA, accept: 'text/html,*/*' }, redirect: 'follow', signal: AbortSignal.timeout(12000) });
+  if (!r.ok) throw new Error(`the page answered ${r.status}`);
+  const html = (await r.text()).slice(0, 400000);
+  const m = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image(?::secure_url)?|twitter:image)["'][^>]*content=["']([^"']+)["']/i) || html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+  const title = (html.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)["']/i) || html.match(/<title[^>]*>([^<]{1,140})/i) || [])[1] || '';
+  return { src: m ? new URL(m[1].replace(/&amp;/g, '&'), r.url).href : null, title: title.replace(/&amp;/g, '&').replace(/&#0?39;/g, '’').replace(/&quot;/g, '"').trim() };
+}
 async function download(url) {
   const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(15000) });
   const type = r.headers.get('content-type') || '';
@@ -131,9 +144,22 @@ async function download(url) {
 // one picture onto the board: a link (downloaded now, so it can't vanish) or a file's bytes
 async function put(ws, lead, idx, { kind = 'found', title = '', src = null, page = null, data = null, name = null, file = null, by = 'studio', pick = null, note = null }) {
   if (src && idx.items.some((x) => x.src === src)) return null;
+  if (!src && !data && !file && page && idx.items.some((x) => x.page === page)) return null;
   const n = idx.items.reduce((m, x) => Math.max(m, x.n || 0), 0) + 1;
   let buf, ext;
-  if (data) { buf = Buffer.from(String(data), 'base64'); ext = (String(name || '').match(/\.(jpe?g|png|webp|gif)$/i)?.[1] || 'png').toLowerCase().replace('jpeg', 'jpg'); }
+  // a page without a picture (a competitor's site, an Instagram profile, a pin): its own share picture, else the link alone
+  if (!src && !data && !file && page && /^https?:\/\//i.test(page)) {
+    let pp = { src: null, title: '' };
+    try { pp = await pagePicture(page); } catch {}
+    title = title || pp.title;
+    if (pp.src) { try { ({ buf, ext } = await download(pp.src)); src = pp.src; } catch {} }
+    if (!buf) {
+      const item = { id: `i${n}`, n, kind, title: String(title || page).slice(0, 120), src: null, page, file: null, by, note: note || 'Link only: the page shows no picture to a reader', pick: false, at: new Date().toISOString() };
+      idx.items.push(item);
+      return item;
+    }
+  }
+  else if (data) { buf = Buffer.from(String(data), 'base64'); ext = (String(name || '').match(/\.(jpe?g|png|webp|gif|svg)$/i)?.[1] || 'png').toLowerCase().replace('jpeg', 'jpg'); }
   else if (file) { ext = (file.match(/\.(\w+)$/)?.[1] || 'png').toLowerCase(); }
   else if (src) ({ buf, ext } = await download(src));
   else throw new Error('Give a link or a file.');
@@ -154,7 +180,10 @@ export async function gatherBoard(ws, lead, { readLead } = {}) {
   const got = [], failed = [];
   const add = async (x) => { try { const it = await put(ws, lead, idx, x); if (it) got.push(it); } catch (e) { failed.push({ src: x.src || x.title, error: e.message }); } };
   let site = card;
-  if (card.website && readLead) { try { site = { ...card, ...(await readLead(card.website)) }; } catch {} }
+  if (card.website && readLead && !card.captured) { try { site = { ...card, ...(await readLead(card.website)) }; } catch {} }
+  // a site that blocks automated readers: nothing to download from it; your browser reads it instead (capture.mjs)
+  if ((isBlocked(site) || (isBlocked(card) && site.error)) && !site.captured) return { ...getBoard(ws, lead), added: 0, failed: [], blocked: true, why: site.error };
+  if (site.captured) site = { ...site, logo: null, shareImage: null, products: [], about: null }; // its pictures came with the capture
   if (site.logo && /^https?:/.test(site.logo)) await add({ kind: 'logo', title: `${site.name || lead} logo`, src: site.logo, page: site.website, pick: false });
   if (site.shareImage) await add({ kind: 'site', title: 'Picture the site shares (social preview)', src: site.shareImage, page: site.website });
   for (const p of (site.products || []).slice(0, 10)) if (p.image) await add({ kind: 'product', title: [p.name || p.title, p.price].filter(Boolean).join(' · '), src: p.image, page: p.url || p.link || site.website });
@@ -186,7 +215,8 @@ export async function addToBoard(ws, lead, body = {}) {
   const added = [], failed = [];
   for (const x of list.slice(0, 20)) {
     try {
-      const it = await put(ws, lead, idx, { kind: KINDS[x.kind] ? x.kind : kind, title: x.title, src: x.url || x.src || null, page: x.page || null, data: x.data || null, name: x.name || null, by: x.by || body.by || 'you', note: x.note || null });
+      if (!x.url && !x.src && !x.data && !x.page) throw new Error('Give a picture, a link to one, or a page.');
+      const it = await put(ws, lead, idx, { kind: KINDS[x.kind] ? x.kind : kind, title: x.title, src: x.url || x.src || null, page: x.page || null, data: x.data || null, name: x.name || null, by: x.by || body.by || 'you', note: x.note || null, pick: x.kind === 'logo' ? false : null });
       if (it) added.push(it.id);
     } catch (e) { failed.push({ src: x.url || x.name, error: e.message }); }
   }

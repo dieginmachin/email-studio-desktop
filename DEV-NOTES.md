@@ -77,6 +77,16 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
   `brands/<ws>/prospects/<slug>.json` and writes the "LEAD SETUP" block Claude gets. The chat holds the message
   (`holdChat`) until the card is used: `POST /api/lead/<chat>/start|skip`. Every chat message also gets
   `leadLines()`. A card's `layoutsFrom` limits the matcher (layouts.mjs) to that brand.
+- `lib/capture.mjs`: a site that blocks automated readers (Cloudflare, 403). `startCapture()` gives a one-time token and a
+  plain-JS script the person (or Claude in Chrome) runs on the site; it reads what the browser sees and saves ONE file to
+  Downloads (`email-studio-capture-<token>.json`, so Chrome never asks about multiple downloads). The app watches Downloads,
+  and `importCapture()` turns it into the brand card, the reader's cache (`captured` cards are never overwritten by a blocked
+  re-read), board pictures with their page, and `prospects/<lead>.guidelines.md`. No network path from the site to the app.
+- `lib/leaddoc.mjs`: one doc per lead at `prospects/<lead>.doc/` (index.html + img/, works on its own), served at
+  `/lead-doc/<ws>/<lead>/`. Plain code from the card, the board, the lead's emails (`status.json` prospect, or the brief's
+  name) and the workflow run; Claude's words (diagnosis, ads, pitch, plan, next) come in through `POST /api/lead-doc/<ws>/<lead>`.
+  The `lead-doc` workflow runs lead → brand → refs (Claude) → mine (you) → make (Claude, plan first) → doc; a finished build
+  of the lead remakes the doc.
 - `lib/inspo.mjs` + `gui/inspo.js`: where things came from. `sourcesOf(brand, id)` reads pick.json, build.json rows
   (`from`, `asset`), assets/index.json and the prospect card into {inspiration, rows, pictures, claims, copy, lead}
   (GET /api/emails/<b>/<id>/sources); `openSources()` shows it (reviewer, Next up card, the email card's Design tab).

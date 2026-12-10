@@ -28,7 +28,9 @@ import { STUDIO_BATCH, parseStudioDeskId, syncStudioDesk, syncStudioRuns } from 
 import { layout as orgLayout, moveEmails } from './lib/organize.mjs';
 import { deleteChat, getChat, heldLead, holdChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
 import { POMELLI_URL, addToBoard, boardFile, boardSummary, changeBoard, gatherBoard, getBoard, pomelliBrief, sourcesOf, stopWatch, watchDownloads, watchState } from './lib/inspo.mjs';
-import { getRun, initWorkflows, install as installWorkflow, library as workflowLibrary, runAction, startRun, tune as tuneWorkflow, uninstall as uninstallWorkflow } from './lib/workflows.mjs';
+import { captureWatching, importCapture, isBlocked, startCapture, writeGuidelines } from './lib/capture.mjs';
+import { buildLeadDoc, docDir, docState, leadEmails, saveDocParts } from './lib/leaddoc.mjs';
+import { getRun, initWorkflows, listRuns as workflowRuns, install as installWorkflow, library as workflowLibrary, runAction, startRun, tune as tuneWorkflow, uninstall as uninstallWorkflow } from './lib/workflows.mjs';
 import { guessMake, initLead, leadOptions, readLead, saveResearch, spot as spotLead, startLead } from './lib/lead.mjs';
 import { MANIFEST, actOnItem, checkSlack, inbox, setWatch, slackApi, slackChannels, slackState, startSlack } from './lib/slack.mjs';
 
@@ -821,9 +823,27 @@ async function api(req, res, url) {
   if ((mm = p.match(/^\/api\/emails\/([a-z0-9-]+)\/([A-Za-z0-9_.-]+)\/sources$/)) && m === 'GET') return send(res, 200, sourcesOf(mm[1], mm[2]));
   // a lead's board: what the studio found for it, with where; you pick what the emails may use
   if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) {
-    if (m === 'GET') return send(res, 200, getBoard(mm[1], mm[2]));
+    if (m === 'GET') {
+      // a workflow waiting on you for this lead (your references, or the capture), so the board can say so
+      const run = workflowRuns().find((r) => r.state === 'waiting' && r.ctx?.ws === mm[1] && r.ctx?.lead === mm[2] && ['mine', 'brand', 'pick', 'pomelli'].includes(r.steps[r.at]?.kind));
+      const card = readCard(mm[1], mm[2]);
+      return send(res, 200, { ...getBoard(mm[1], mm[2]), waiting: run ? { run: run.id, kind: run.steps[run.at].kind, label: run.steps[run.at].label, name: run.name } : null, blocked: !card?.captured && isBlocked(card) ? card.error : null, captured: card?.captured || null, capturing: captureWatching(mm[1], mm[2]), doc: docState(mm[1], mm[2]) ? `/lead-doc/${mm[1]}/${mm[2]}/` : null });
+    }
     if (m === 'POST') return send(res, 200, await addToBoard(mm[1], mm[2], await readBody(req)));
   }
+  // a site that blocks automated readers: your browser reads it (a script that saves one file to Downloads)
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/capture$/)) && m === 'POST') return send(res, 200, captureFor(mm[1], mm[2]));
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/capture\/import$/)) && m === 'POST') {
+    const r = await importCapture(mm[1], mm[2], await readBody(req), { addToBoard });
+    bus.emit('inspo', { ws: mm[1], lead: mm[2] });
+    return send(res, 200, r);
+  }
+  // the lead doc: Claude's words for it, and the doc made from everything the lead has
+  if ((mm = p.match(/^\/api\/lead-doc\/([a-z0-9-]+)\/([a-z0-9-]+)$/))) {
+    if (m === 'GET') return send(res, 200, { doc: docState(mm[1], mm[2]), url: `/lead-doc/${mm[1]}/${mm[2]}/` });
+    if (m === 'POST') return send(res, 200, saveDocParts(mm[1], mm[2], await readBody(req)));
+  }
+  if ((mm = p.match(/^\/api\/lead-doc\/([a-z0-9-]+)\/([a-z0-9-]+)\/build$/)) && m === 'POST') return send(res, 200, buildLeadDoc(mm[1], mm[2], { run: runFor(mm[1], mm[2]) }));
   if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/gather$/)) && m === 'POST') {
     const r = await gatherBoard(mm[1], mm[2], { readLead });
     bus.emit('inspo', { ws: mm[1], lead: mm[2] });
@@ -832,7 +852,7 @@ async function api(req, res, url) {
   // workflows: the library, what you installed, runs
   if (p === '/api/workflows' && m === 'GET') return send(res, 200, workflowLibrary());
   if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)$/)) && m === 'GET') return send(res, 200, getRun(mm[1]));
-  if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)\/(continue|skip|stop|retry|pomelli)$/)) && m === 'POST') return send(res, 200, await runAction(mm[1], mm[2]));
+  if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)\/(continue|skip|stop|retry|pomelli|capture|now)$/)) && m === 'POST') return send(res, 200, await runAction(mm[1], mm[2]));
   if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/install$/)) && m === 'POST') return send(res, 200, installWorkflow(mm[1]));
   if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/run$/)) && m === 'POST') return send(res, 200, await startRun(mm[1], (await readBody(req)).inputs || {}));
   if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)$/)) && m === 'PUT') return send(res, 200, tuneWorkflow(mm[1], await readBody(req)));
@@ -1177,6 +1197,14 @@ const server = createServer(async (req, res) => {
       if (f && /\.svg$/i.test(f)) { res.writeHead(200, { 'content-type': 'image/svg+xml', 'content-security-policy': "sandbox; default-src 'none'; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff' }); return res.end(readFileSync(f)); }
       return serveFile(res, f && !/index\.json$/.test(f) ? f : null);
     }
+    if (url.pathname.startsWith('/lead-doc/')) {
+      // a lead's doc: brands/<workspace>/prospects/<lead>.doc/ (index.html and img/)
+      const m = url.pathname.match(/^\/lead-doc\/([a-z0-9-]+)\/([a-z0-9-]+)\/((?:img\/)?[A-Za-z0-9_.-]*)$/);
+      if (m && !m[3]) { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); try { return res.end(readFileSync(join(docDir(m[1], m[2]), 'index.html'))); } catch { res.writeHead(404); return res.end(); } }
+      let f = null;
+      try { f = m && m[3] !== 'doc.json' ? safeJoin(docDir(m[1], m[2]), m[3]) : null; } catch {}
+      return serveFile(res, f);
+    }
     if (url.pathname.startsWith('/thumbs/')) {
       // previews only: brands/<brand>/thumbs/<file>.png
       const m = url.pathname.match(/^\/thumbs\/([a-z0-9-]+)\/([A-Za-z0-9-]+\.png)$/);
@@ -1242,7 +1270,16 @@ recover();
 startScheduler();
 initChat({ port, events: bus });
 initLead({ createBrand });
-initWorkflows({ bus, startLead, readLead, sendChat, gatherBoard, pomelliBrief, watchState, stopWatch, boardSummary, openFolder, startPomelli });
+const readCard = (ws, lead) => (/^[a-z0-9-]{1,60}$/.test(ws) && /^[a-z0-9-]{1,60}$/.test(lead) ? readJson(join(BRANDS_DIR, ws, 'prospects', `${lead}.json`), null) : null);
+const captureFor = (ws, lead) => startCapture(ws, lead, { addToBoard, onImport: () => bus.emit('inspo', { ws, lead }) });
+const runFor = (ws, lead) => workflowRuns().find((r) => r.ctx?.ws === ws && r.ctx?.lead === lead) || null;
+initWorkflows({
+  bus, startLead, readLead, sendChat, gatherBoard, pomelliBrief, watchState, stopWatch, boardSummary, openFolder, startPomelli,
+  readCard, isBlocked, writeGuidelines, startCapture: captureFor, buildLeadDoc, docState,
+  leadEmails: (ws, lead) => leadEmails(ws, readCard(ws, lead) || { name: lead, slug: lead }),
+  jobs: () => loadJobs().jobs,
+  emailLead: (ws, id) => (/^[A-Za-z0-9_.-]+$/.test(String(id)) ? readJson(join(BRANDS_DIR, ws, 'emails', String(id), 'status.json'), null)?.prospect?.slug || null : null),
+});
 initHelp({ events: bus });
 startSlack({ events: bus, hooks: { addBriefs, addPasted } });
 const addr = `http://localhost:${port}`;
