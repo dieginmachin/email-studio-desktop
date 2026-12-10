@@ -8,7 +8,7 @@ import { initWhatsNew, newsCard } from './whatsnew.js';
 import { boardEvent, initBoard } from './inspo.js';
 import { viewWorkflows, workflowEvent } from './workflows.js';
 import { activityEvent, activityRefresh, initActivity, openActivity, sideCard } from './activity.js';
-import { initChat, chatEvent, askClaude, toggle as toggleClaude } from './chat.js';
+import { initChat, chatEvent, chatWorkflowEvent, askClaude, toggle as toggleClaude } from './chat.js';
 // the Review Desk (an iframe in the card) asks Claude about a finding: the chat opens here with it
 window.addEventListener('message', (ev) => {
   if (ev.origin !== location.origin || ev.data?.type !== 'studio:ask' || typeof ev.data.text !== 'string') return;
@@ -161,7 +161,7 @@ function sharedEvents(url, names) {
   return shim;
 }
 function connect() {
-  const es = sharedEvents('/api/events', ['job', 'feed', 'email', 'step', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio', 'help']);
+  const es = sharedEvents('/api/events', ['job', 'feed', 'email', 'step', 'scheduler', 'notify', 'batch', 'chat', 'slack', 'studio', 'help', 'inspo', 'workflow']);
   let t = null;
   const soon = (fn) => {
     clearTimeout(t);
@@ -190,7 +190,7 @@ function connect() {
   es.addEventListener('email', () => soon(refresh));
   es.addEventListener('chat', (e) => chatEvent(JSON.parse(e.data)));
   es.addEventListener('help', (e) => helpEvent(JSON.parse(e.data)));
-  es.addEventListener('workflow', () => workflowEvent());
+  es.addEventListener('workflow', (e) => { let d = null; try { d = JSON.parse(e.data); } catch {} workflowEvent(d); chatWorkflowEvent(d); });
   es.addEventListener('inspo', (e) => { let d = null; try { d = JSON.parse(e.data); } catch {} boardEvent(d); });
   es.addEventListener('slack', async () => { await loadSlack(CANVAS); soon(refresh); });
   es.addEventListener('batch', () => { activityEvent('job'); soon(refresh); });
@@ -358,6 +358,13 @@ function renderShell() {
     $app.querySelector(':scope > .shell > nav.side').replaceWith(side);
     $app.querySelector(':scope > .shell > .main-wrap > .bars')?.replaceWith(bars);
     return viewDesign(kept, CANVAS);
+  }
+  // Workflows keeps itself live (its own events): a refresh redraws only the menu, so the editor keeps what you're typing
+  const keptWf = S.view === 'workflows' && $app.querySelector(':scope > .shell > .main-wrap > main.main-wf');
+  if (keptWf) {
+    $app.querySelector(':scope > .shell > nav.side').replaceWith(side);
+    $app.querySelector(':scope > .shell > .main-wrap > .bars')?.replaceWith(bars);
+    return;
   }
   if (S.view !== 'design') leaveDesign();
   const main = h('main', { class: 'main' });

@@ -8,6 +8,7 @@
 // Claude's answer does the same in reverse: every email it opens or names shows up as a live design card with its one
 // action, and lights up wherever else that email is on the page (pulse.js).
 import { openEmail } from './flow.js';
+import { runCard } from './workflows.js';
 import { mark, onPulse, setTurn } from './pulse.js';
 import { openReviewer, reviewHooks } from './review.js';
 import { makerBadge, copyTag, eta } from './maker.js';
@@ -48,6 +49,7 @@ export const ASK = {
 
 export function initChat(helpers) {
   X = helpers;
+  loadWorkflowCommands();
   root = document.getElementById('claude') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'claude' }));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && C.history) { e.stopPropagation(); e.preventDefault(); closeHistory(); } }, true);
   document.addEventListener('mousedown', (e) => { if (C.history && !e.target.closest('.cl-hist-pop, [data-hist]')) closeHistory(); });
@@ -132,6 +134,37 @@ export function chatSay(text, { item = null, send = true } = {}) {
 }
 
 // live events from the server (the app passes them on)
+// workflows that answer a chat command (/lead brand.com …), and the run cards in the open chat, kept live
+const WF = { cmds: [], runs: {} };
+export function loadWorkflowCommands() { return X?.api('/api/workflows/commands').then((c) => { WF.cmds = Array.isArray(c) ? c : []; }).catch(() => {}); }
+export function chatWorkflowEvent(e) {
+  if (e?.kind === 'def') return loadWorkflowCommands();
+  if (!e?.id || !(e.id in WF.runs)) return;
+  X.api(`/api/workflows/runs/${e.id}`).then((r) => { WF.runs[e.id] = r; paintRun(e.id); }).catch(() => {});
+}
+function paintRun(id) {
+  const r = WF.runs[id];
+  for (const el of host().querySelectorAll(`[data-run-slot="${id}"]`)) X.put(el, r ? runCard(X, r, { compact: true, after: () => chatWorkflowEvent({ id }) }) : X.h('p', { class: 'meta' }, 'Loading the run…'));
+}
+function workflowMessage(m) {
+  const h = X.h;
+  if (!(m.workflow in WF.runs)) { WF.runs[m.workflow] = null; chatWorkflowEvent({ id: m.workflow }); }
+  const slot = h('div', { class: 'cl-wf', 'data-run-slot': m.workflow });
+  const r = WF.runs[m.workflow];
+  X.put(slot, r ? runCard(X, r, { compact: true, after: () => chatWorkflowEvent({ id: m.workflow }) }) : h('p', { class: 'meta' }, 'Loading the run…'));
+  return h('div', { class: 'cl-claude cl-wf-msg' }, h('div', { class: 'cl-avatar' }, spark()), h('div', { class: 'cl-body' }, h('div', { class: 'cl-mirror-h' }, h('b', {}, 'Workflow'), h('span', {}, `started here · ${X.ago(m.at)}`)), slot));
+}
+async function startWorkflow(text) {
+  try {
+    const r = await X.api('/api/workflows/chat', { method: 'POST', body: { text, chat: C.running ? null : C.chat?.id || null } });
+    C.draft = '';
+    if (V.area) V.area.value = '';
+    WF.runs[r.id] = r;
+    if (r.chat) await openChat(r.chat, { keep: true });
+    X.toast(r.state === 'failed' ? 'The workflow stopped at its first step: see the card.' : 'Workflow started: its card follows every step here.');
+  } catch (e) { X.toast(e.message, true); }
+}
+
 export function chatEvent(data) {
   // something done outside the chat was posted into it (the mirror): show it now in the chat that's open, or open it
   if (data.kind === 'mirror') {
@@ -317,6 +350,7 @@ async function post(raw) {
   if (!text && files.length) text = files.length === 1 ? (files[0].kind === 'image' ? 'Look at this screenshot.' : 'Look at this file.') : 'Look at these files.';
   if (!text && ctx.length) text = ctx.length === 1 ? 'Look at this one: where does it stand, and what should I do next?' : 'Look at these: where does each stand, and what should I do next?';
   if (!text || C.running) return;
+  if (WF.cmds.some((w) => w.command === text.split(/\s/)[0])) { if (!files.length && !ctx.length) return startWorkflow(text); }
   const q = QUICK.find((x) => text.split(/\s/)[0] === x.slash);
   if (q) text = `${q.prompt}${text.slice(q.slash.length).trim() ? `\n\n${text.slice(q.slash.length).trim()}` : ''}`;
   // a website the studio doesn't know: the setup card comes first (plain code, no usage), then Claude with all of it in hand
@@ -850,6 +884,7 @@ function leadMessage(m, i) {
 function message(m, i, arr) {
   const h = X.h;
   if (m.lead) return leadMessage(m, i);
+  if (m.workflow) return workflowMessage(m);
   if (m.role === 'user') return h('div', { class: 'cl-user-w' }, m.files?.length ? h('div', { class: 'cl-user-ctx cl-user-files' }, m.files.map((f, j) => fileChip(f, j, true))) : null, m.ctx?.length ? ctxRow(m.ctx) : null, h('div', { class: 'cl-user' }, m.text));
   const last = i === arr.length - 1;
   const live = last && C.running;
@@ -951,7 +986,8 @@ function panel(dockMode) {
   const showSlash = () => {
     const v = area.value;
     const opts = v.startsWith('/') && !v.includes(' ') ? QUICK.filter((q) => q.slash.startsWith(v)) : [];
-    X.put(hint, opts.map((q) => h('button', { onclick: () => { area.value = `${q.slash} `; X.put(hint); area.focus(); } }, h('b', {}, q.slash), ` ${q.label}`)));
+    const wfs = v.startsWith('/') && !v.includes(' ') ? WF.cmds.filter((w) => w.command.startsWith(v)) : [];
+    X.put(hint, wfs.map((w) => h('button', { class: 'cl-slash-wf', onclick: () => { area.value = `${w.command} `; C.draft = area.value; X.put(hint); area.focus(); } }, h('b', {}, w.command), ` ${w.name}`, h('span', { class: 'meta' }, w.inputs.some((i) => i.key === 'url') ? ' · then the website and an idea' : ' · workflow'))), opts.map((q) => h('button', { onclick: () => { area.value = `${q.slash} `; X.put(hint); area.focus(); } }, h('b', {}, q.slash), ` ${q.label}`)));
   };
   let timer = null;
   const think = () => { clearTimeout(timer); timer = setTimeout(() => { if (C.index) computeTray(); else loadIndex().then(computeTray); }, 70); };

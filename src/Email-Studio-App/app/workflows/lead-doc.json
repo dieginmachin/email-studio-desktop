@@ -4,18 +4,121 @@
   "summary": "Reads the lead's brand from its website (in your browser when the site blocks bots), lets Claude gather references by itself (its socials, competitors, lookalike sites, Pinterest, Really Good Emails), waits for your own pictures and links, then plans the email and ad concepts and puts everything in one lead doc.",
   "art": "doc",
   "for": "lead",
-  "uses": ["website", "browser", "claude", "builds"],
+  "uses": [
+    "website",
+    "browser",
+    "claude",
+    "builds"
+  ],
   "inputs": [
-    { "key": "url", "label": "The lead's website", "kind": "url", "required": true },
-    { "key": "idea", "label": "What the pitch is about (optional)", "kind": "text" },
-    { "key": "from", "label": "Start layouts from", "kind": "brand" }
+    {
+      "key": "url",
+      "label": "The lead's website",
+      "kind": "url",
+      "required": true
+    },
+    {
+      "key": "idea",
+      "label": "What the pitch is about (optional)",
+      "kind": "text"
+    },
+    {
+      "key": "from",
+      "label": "Start layouts from",
+      "kind": "brand"
+    },
+    {
+      "key": "contact",
+      "label": "Who we talk to there (optional)",
+      "kind": "text",
+      "help": "Name and role, e.g. Ana, marketing lead"
+    }
   ],
   "steps": [
-    { "id": "lead", "kind": "lead", "label": "File the lead", "settings": { "kind": "lead", "make": "one", "count": 1, "research": true, "copy": "draft", "go": "plan", "quiet": true, "blocked": "browser" } },
-    { "id": "brand", "kind": "brand", "label": "Brand basics from the website: logo, colours, type, products and prices, story" },
-    { "id": "refs", "kind": "refs", "label": "References, by Claude: socials, competitors, lookalike sites, Pinterest, Really Good Emails" },
-    { "id": "mine", "kind": "mine", "label": "Your own pictures and links" },
-    { "id": "make", "kind": "make", "label": "Plan the email (build on your go), ad concepts and the pitch", "settings": { "kind": "lead", "make": "one", "count": 1, "research": true, "copy": "draft", "go": "plan" } },
-    { "id": "doc", "kind": "doc", "label": "One lead doc with all of it" }
-  ]
+    {
+      "id": "lead",
+      "kind": "lead",
+      "label": "File the lead",
+      "settings": {
+        "kind": "lead",
+        "make": "one",
+        "count": 1,
+        "research": true,
+        "copy": "draft",
+        "go": "plan",
+        "quiet": true,
+        "blocked": "browser"
+      },
+      "instructions": ""
+    },
+    {
+      "id": "brand",
+      "kind": "brand",
+      "label": "Brand basics from the website: logo, colours, type, products and prices, story",
+      "instructions": ""
+    },
+    {
+      "id": "refs",
+      "kind": "refs",
+      "label": "References, by Claude: socials, competitors, lookalike sites, Pinterest, Really Good Emails",
+      "instructions": "",
+      "onFail": "skip"
+    },
+    {
+      "id": "mine",
+      "kind": "mine",
+      "label": "Your own pictures and links",
+      "instructions": ""
+    },
+    {
+      "id": "make",
+      "kind": "make",
+      "label": "Plan the email (build on your go), ad concepts and the pitch",
+      "settings": {
+        "kind": "lead",
+        "make": "one",
+        "count": 1,
+        "research": true,
+        "copy": "draft",
+        "go": "plan"
+      },
+      "instructions": ""
+    },
+    {
+      "id": "doc",
+      "kind": "doc",
+      "label": "One lead doc with all of it",
+      "instructions": ""
+    }
+  ],
+  "details": {
+    "goal": "Book a call: show them what their emails could be, with their own brand",
+    "due": "",
+    "priority": "normal",
+    "language": "The language of their website",
+    "tone": "Warm, specific, no hype",
+    "audience": "",
+    "notes": ""
+  },
+  "trigger": {
+    "manual": true,
+    "chat": {
+      "on": true,
+      "command": "/lead",
+      "url": true
+    },
+    "schedule": {
+      "on": false,
+      "every": "day",
+      "time": "09:00"
+    },
+    "webhook": {
+      "on": false
+    }
+  },
+  "notify": {
+    "waiting": true,
+    "done": true,
+    "failed": true
+  }
 }

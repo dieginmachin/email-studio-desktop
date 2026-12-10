@@ -1039,6 +1039,45 @@ try {
     assert.ok(!(await call('/api/workflows/lead-board', 'DELETE')).installed.some((x) => x.id === 'lead-board'));
   });
 
+  await t('Workflows: everything is editable, runs start from the chat with a card there, wait for your OK, and take saved changes live', async () => {
+    const made = await call('/api/workflows', 'POST', { name: 'Test flow' });
+    const id = made.created;
+    assert.ok(made.installed.some((w) => w.id === id), 'a new workflow of your own');
+    const def = { name: 'Test flow', details: { goal: 'A goal', due: '2026-12-31', notes: 'Be brief' }, trigger: { chat: { on: true, command: '/testflow' }, webhook: { on: true }, schedule: { on: false } },
+      inputs: [{ key: 'url', label: 'Website', kind: 'url' }, { key: 'idea', label: 'Idea', kind: 'text' }],
+      steps: [{ id: 'look', kind: 'check', label: 'Look', instructions: 'Is {url} right?' }, { id: 'tell', kind: 'notify', label: 'Ping', approve: true, instructions: 'About {url}' }] };
+    const saved = await call(`/api/workflows/${id}`, 'PUT', { workflow: def });
+    const w = saved.installed.find((x) => x.id === id);
+    assert.equal(w.version, 2, 'every save is a version');
+    assert.equal(w.details.goal, 'A goal');
+    assert.ok(/^[a-f0-9]{16,}$/.test(w.trigger.webhook.token), 'a link gets its token');
+    await assert.rejects(call(`/api/workflows/${id}`, 'PUT', { workflow: { ...def, trigger: { chat: { on: true, command: 'bad' } } } }), /command/);
+    assert.ok((await call('/api/workflows/commands')).some((c) => c.command === '/testflow'), 'the chat knows the command');
+    const run = await call('/api/workflows/chat', 'POST', { text: '/testflow acme.example summer sale' });
+    assert.equal(run.inputs.url, 'https://acme.example');
+    assert.equal(run.inputs.idea, 'summer sale', 'the rest of the message fills the free field');
+    assert.ok(run.chat, 'a run from the chat has its card in a chat');
+    assert.equal(run.details.due, '2026-12-31', 'the details travel with the run');
+    assert.equal(run.state, 'waiting');
+    assert.equal(run.steps[0].note, 'Is https://acme.example right?', 'your words, with the fields filled in');
+    // a change saved now reaches the run: a new step lands after the one at work
+    await call(`/api/workflows/${id}`, 'PUT', { workflow: { ...def, steps: [...def.steps, { id: 'look-2', kind: 'check', label: 'Added live' }] } });
+    let r = await call(`/api/workflows/runs/${run.id}`);
+    assert.deepEqual(r.steps.map((x) => x.id), ['look', 'tell', 'look-2']);
+    assert.ok(r.edits >= 1);
+    r = await call(`/api/workflows/runs/${run.id}/continue`, 'POST', {});
+    assert.ok(r.steps[1].gate && r.state === 'waiting', 'the step you asked to OK waits for it');
+    r = await call(`/api/workflows/runs/${run.id}/continue`, 'POST', {});
+    assert.equal(r.steps[1].state, 'done');
+    assert.equal(r.steps[2].state, 'waiting');
+    r = await call(`/api/workflows/runs/${run.id}/skip`, 'POST', {});
+    assert.equal(r.state, 'done');
+    const later = await call(`/api/workflows/${id}/run`, 'POST', { inputs: {}, at: new Date(Date.now() + 3600_000).toISOString() });
+    assert.equal(later.state, 'scheduled', 'a run set for later waits');
+    assert.equal((await call(`/api/workflows/runs/${later.id}/stop`, 'POST', {})).state, 'stopped');
+    await call(`/api/workflows/${id}`, 'DELETE');
+  });
+
   await t('What’s new: the newest entry is this version, and every entry says what changed and leads somewhere real', async () => {
     const { NEWS } = await import(pathToFileURL(join(APP, 'gui', 'whatsnew.js')).href);
     const product = JSON.parse(readFileSync(join(BUILD, 'product.json'), 'utf8'));

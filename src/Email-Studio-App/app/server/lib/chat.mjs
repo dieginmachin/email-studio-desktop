@@ -114,6 +114,21 @@ export function mirrorChat({ id, title, text, refs }) {
   emit({ id: chat.id, kind: 'mirror' });
   return { id: chat.id };
 }
+// A workflow's run card in a chat: the run started from here (or for here) shows its steps live where you talk, and its
+// Claude steps answer in the same chat. The card is not sent to Claude.
+export function cardChat({ id, title, workflow }) {
+  if (!/^w[a-z0-9]+$/.test(String(workflow || ''))) throw new Error('Bad run.');
+  mkdirSync(CHATS, { recursive: true });
+  let chat = id && safeId(id) ? readJson(file(id), null) : null;
+  if (id && !chat) throw new Error('No such chat.');
+  if (chat && running.has(chat.id)) throw new Error('Claude is answering in that chat.');
+  if (!chat) chat = { id: uid(), title: String(title || 'Workflow').replace(/\s+/g, ' ').slice(0, 60), createdAt: now(), sessionId: null, messages: [] };
+  chat.messages.push({ role: 'assistant', text: '', workflow, at: now() });
+  chat.updatedAt = now();
+  writeJson(file(chat.id), chat);
+  emit({ id: chat.id, kind: 'mirror' });
+  return { id: chat.id };
+}
 function cleanRefs(list) {
   const files = cleanFiles(list);
   return files.map((f) => {

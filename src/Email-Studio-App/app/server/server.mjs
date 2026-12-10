@@ -26,11 +26,11 @@ import { autostartStatus, setAutostart } from './lib/autostart.mjs';
 import { stageDiscard, stageQueue, stageRestore } from './lib/stage.mjs';
 import { STUDIO_BATCH, parseStudioDeskId, syncStudioDesk, syncStudioRuns } from './lib/studiodesk.mjs';
 import { layout as orgLayout, moveEmails } from './lib/organize.mjs';
-import { deleteChat, getChat, heldLead, holdChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
+import { cardChat, deleteChat, getChat, heldLead, holdChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
 import { POMELLI_URL, addToBoard, boardFile, boardSummary, changeBoard, gatherBoard, getBoard, pomelliBrief, sourcesOf, stopWatch, watchDownloads, watchState } from './lib/inspo.mjs';
 import { captureWatching, importCapture, isBlocked, startCapture, writeGuidelines } from './lib/capture.mjs';
 import { buildLeadDoc, docDir, docState, leadEmails, saveDocParts } from './lib/leaddoc.mjs';
-import { getRun, initWorkflows, listRuns as workflowRuns, install as installWorkflow, library as workflowLibrary, runAction, startRun, tune as tuneWorkflow, uninstall as uninstallWorkflow } from './lib/workflows.mjs';
+import { chatCommands, create as createWorkflow, getRun, hook as workflowHook, initWorkflows, listRuns as workflowRuns, install as installWorkflow, library as workflowLibrary, nextRun, reset as resetWorkflow, runAction, saveDef, startFromChat, startRun, tune as tuneWorkflow, uninstall as uninstallWorkflow } from './lib/workflows.mjs';
 import { guessMake, initLead, leadOptions, readLead, saveResearch, spot as spotLead, startLead } from './lib/lead.mjs';
 import { MANIFEST, actOnItem, checkSlack, inbox, setWatch, slackApi, slackChannels, slackState, startSlack } from './lib/slack.mjs';
 
@@ -850,12 +850,17 @@ async function api(req, res, url) {
     return send(res, 200, r);
   }
   // workflows: the library, what you installed, runs
-  if (p === '/api/workflows' && m === 'GET') return send(res, 200, workflowLibrary());
+  if (p === '/api/workflows' && m === 'GET') { const lib = workflowLibrary(); for (const w of lib.installed) w.next = nextRun(w.trigger.schedule); return send(res, 200, { ...lib, port }); }
+  if (p === '/api/workflows' && m === 'POST') return send(res, 200, createWorkflow(await readBody(req)));
+  if (p === '/api/workflows/commands' && m === 'GET') return send(res, 200, chatCommands());
+  if (p === '/api/workflows/chat' && m === 'POST') { const b = await readBody(req); return send(res, 200, await startFromChat({ text: b.text, chat: b.chat || null, inputs: b.inputs || {}, details: b.details || null })); }
   if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)$/)) && m === 'GET') return send(res, 200, getRun(mm[1]));
-  if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)\/(continue|skip|stop|retry|pomelli|capture|now)$/)) && m === 'POST') return send(res, 200, await runAction(mm[1], mm[2]));
+  if ((mm = p.match(/^\/api\/workflows\/runs\/(w[a-z0-9]+)\/(continue|skip|stop|retry|pomelli|capture|now|start)$/)) && m === 'POST') return send(res, 200, await runAction(mm[1], mm[2]));
   if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/install$/)) && m === 'POST') return send(res, 200, installWorkflow(mm[1]));
-  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/run$/)) && m === 'POST') return send(res, 200, await startRun(mm[1], (await readBody(req)).inputs || {}));
-  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)$/)) && m === 'PUT') return send(res, 200, tuneWorkflow(mm[1], await readBody(req)));
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/reset$/)) && m === 'POST') return send(res, 200, resetWorkflow(mm[1]));
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/hook\/([a-f0-9]{16,40})$/)) && m === 'POST') { const b = await readBody(req); const r = await workflowHook(mm[1], mm[2], b.inputs || b); return send(res, 200, { id: r.id, state: r.state }); }
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)\/run$/)) && m === 'POST') { const b = await readBody(req); return send(res, 200, await startRun(mm[1], b.inputs || {}, { at: b.at || null, details: b.details || null, chat: b.chat || null, how: b.chat ? 'chat' : 'manual' })); }
+  if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)$/)) && m === 'PUT') { const b = await readBody(req); return send(res, 200, b.workflow ? saveDef(mm[1], b.workflow) : tuneWorkflow(mm[1], b)); }
   if ((mm = p.match(/^\/api\/workflows\/([a-z0-9-]+)$/)) && m === 'DELETE') return send(res, 200, uninstallWorkflow(mm[1]));
   // Pomelli: the brief to paste, Pomelli opened in the browser, and every picture downloaded meanwhile brought onto the board
   if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/pomelli$/))) {
@@ -1274,7 +1279,7 @@ const readCard = (ws, lead) => (/^[a-z0-9-]{1,60}$/.test(ws) && /^[a-z0-9-]{1,60
 const captureFor = (ws, lead) => startCapture(ws, lead, { addToBoard, onImport: () => bus.emit('inspo', { ws, lead }) });
 const runFor = (ws, lead) => workflowRuns().find((r) => r.ctx?.ws === ws && r.ctx?.lead === lead) || null;
 initWorkflows({
-  bus, startLead, readLead, sendChat, gatherBoard, pomelliBrief, watchState, stopWatch, boardSummary, openFolder, startPomelli,
+  bus, startLead, readLead, sendChat, cardChat, gatherBoard, pomelliBrief, watchState, stopWatch, boardSummary, openFolder, startPomelli,
   readCard, isBlocked, writeGuidelines, startCapture: captureFor, buildLeadDoc, docState,
   leadEmails: (ws, lead) => leadEmails(ws, readCard(ws, lead) || { name: lead, slug: lead }),
   jobs: () => loadJobs().jobs,
