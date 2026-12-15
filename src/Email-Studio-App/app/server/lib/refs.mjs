@@ -18,6 +18,7 @@ import { pathToFileURL } from 'node:url';
 import { BRANDS_DIR, STUDIO_DIR, brandSlugs } from './paths.mjs';
 import { readJson, tokenOf, writeJson } from './store.mjs';
 import { brandOf } from './pipeline.mjs';
+import { TAKES, blendNotes, normalize } from './blend.mjs';
 
 export const REFS_DIR = join(STUDIO_DIR, 'references');
 export const REF_FILES = join(REFS_DIR, 'files');
@@ -121,7 +122,7 @@ export async function refsData() {
   for (const i of lib.items) if (i.builtFrom) used[i.builtFrom] = (used[i.builtFrom] || 0) + 1;
   for (const i of items) i.used = used[i.figma?.nodeId] || used[String(i.id).split(':').pop()] || 0;
   const sources = [...lib.sources, ...d.sources.map((s) => ({ ...s, count: stored.filter((i) => i.source === s.id).length }))];
-  return { sources, items, summary: summarize(items, sources), patterns: PATTERNS, kinds: KIND_NAMES, uses: USES, sourceKinds: SOURCE_KINDS, presentations: d.presentations.slice().reverse(), events: (readJson(EVENTS(), []) || []).slice(0, 30), checkedAt: d.checkedAt, connections: { figma: !!tokenOf('figma'), klaviyo: !!tokenOf('klaviyo') } };
+  return { sources, items, summary: summarize(items, sources), patterns: PATTERNS, kinds: KIND_NAMES, uses: USES, takes: TAKES, sourceKinds: SOURCE_KINDS, presentations: d.presentations.slice().reverse(), events: (readJson(EVENTS(), []) || []).slice(0, 30), checkedAt: d.checkedAt, connections: { figma: !!tokenOf('figma'), klaviyo: !!tokenOf('klaviyo') } };
 }
 
 // what the references mean for the person: what can be built today, from what, and where the holes are
@@ -300,6 +301,27 @@ export function addShots({ source, files = [], link = null, brand = null } = {})
   event(`${added.length} picture${added.length === 1 ? '' : 's'} added to ${s.name}`, { source: s.id });
   return { added, source: s.id };
 }
+// pictures kept from a live search (find.mjs): each with the page it was found on. Inspiration, like any picture.
+export function addFound(list = []) {
+  const d = load();
+  let s = d.sources.find((x) => x.kind === 'public' && x.found);
+  if (!s) { s = { id: uid('s'), kind: 'public', name: 'Found online', url: null, found: true, addedAt: now(), note: 'Kept from Find references. Each one links to the page it was found on.' }; d.sources.push(s); }
+  mkdirSync(REF_FILES, { recursive: true });
+  const added = [], had = [], map = {};
+  for (const f of list.slice(0, 40)) {
+    const old = d.items.find((i) => i.source === s.id && i.key === f.key);
+    if (old) { had.push(old.id); if (f.fid) map[f.fid] = old.id; continue; }
+    const id = uid();
+    const file = `${id}-${safeName(f.title).slice(0, 40)}.${f.ext}`;
+    writeFileSync(join(REF_FILES, file), f.buf);
+    d.items.push({ id, source: s.id, key: f.key, title: f.title, name: f.title, file, kind: kindOf(`${f.title} ${f.q || ''}`), patterns: [], use: 'inspiration', link: f.page || null, format: f.lens || null, found: { on: f.source, by: f.by || null, q: f.q || null }, addedAt: now() });
+    added.push(id);
+    if (f.fid) map[f.fid] = id;
+  }
+  save(d);
+  if (added.length) event(`${added.length} reference${added.length === 1 ? '' : 's'} kept from a search`, { source: s.id });
+  return { added, had, map, source: s.id };
+}
 export function updateItem(id, patch = {}) {
   const d = load();
   const i = d.items.find((x) => x.id === id);
@@ -350,21 +372,27 @@ export function applyTags(list = []) {
 // ---- remix: a new design for a brand, from one or more references and the patterns asked for --------------------------------
 // Returns what the app's "New design" needs (server.mjs quickDesign): the Figma frame to start from when there is one,
 // and the notes the maker follows.
-export async function remixPlan({ ids = [], brand, patterns = [], ask = '' } = {}) {
+export async function remixPlan({ ids = [], brand, patterns = [], ask = '', weights = null, takes = null } = {}) {
   const data = await refsData();
   const chosen = ids.map((id) => data.items.find((i) => i.id === id)).filter(Boolean);
   if (!chosen.length) throw new Error('Pick at least one reference.');
   if (!brandSlugs().includes(brand)) throw new Error('Pick the brand this design is for.');
-  const base = chosen.find((i) => i.figma?.nodeId && i.figma?.fileKey) || null;
+  // the blend: each reference's share (they add up to 100). The design starts from the heaviest one that is a Figma frame.
+  const blend = chosen.length > 1 ? normalize(chosen.map((i) => ({ id: i.id, title: i.title, weight: weights?.[i.id], take: takes?.[i.id] }))) : [];
+  const order = blend.length ? blend.map((p) => chosen.find((i) => i.id === p.id)) : chosen;
+  const base = order.find((i) => i.figma?.nodeId && i.figma?.fileKey && (!blend.length || blend.find((p) => p.id === i.id).weight > 0)) || null;
+  const pct = (i) => (blend.length ? ` · ${blend.find((p) => p.id === i.id).weight}%` : '');
   const line = (i) => `- ${i.title} (${i.sourceName}${i.kind ? `, ${i.kind}` : ''})${i.patterns?.length ? ` · patterns: ${i.patterns.join(', ')}` : ''}${i.figma?.nodeId ? ` · Figma frame ${i.figma.nodeId} in file ${i.figma.fileKey}` : i.file ? ` · ${/\.html$/i.test(i.file) ? 'HTML' : 'picture'}: references/files/${i.file}` : ''}${i.link && !i.figma ? ` · ${i.link}` : ''}`;
   const notes = [
     base ? `Start from the Figma frame of “${base.title}”${base.brand && base.brand !== brand ? ' (another brand: it lends its structure only; colours, fonts, logo, photos and copy come from this brand)' : ''}.` : 'There is no Figma frame to start from: read the reference files below for their structure (row order, layout, proportions) and rebuild it from this brand’s own approved rows.',
-    'References:', ...chosen.map(line),
+    'References:', ...order.map((i) => line(i) + pct(i)),
+    blend.length ? blendNotes(blend) : null,
+    blend.length && base && base.id !== blend[0].id ? `The leading reference (“${blend[0].title}”) is not a Figma frame, so the build starts from “${base.title}” and reshapes it toward the leader.` : null,
     patterns.length ? `Patterns asked for: ${patterns.join(', ')}. Use this brand’s own approved row for each pattern (the library’s parts); if the brand has no row for one, say so in DECISION.md and use the closest it has.` : null,
     String(ask || '').trim() ? `In the person’s words: ${String(ask).trim()}` : null,
     'A reference that is a picture or HTML is read for its pattern only. Never copy its images, logo or words.',
   ].filter(Boolean).join('\n');
-  return { chosen, base, notes, pick: base ? { id: base.figma.nodeId, name: `${base.sourceName} · ${base.title}`, fileKey: base.figma.fileKey, why: 'Picked on the References canvas', brand: base.brand || null, brandName: base.brandName || base.sourceName } : null };
+  return { chosen, base, blend, notes, pick: base ? { id: base.figma.nodeId, name: `${base.sourceName} · ${base.title}`, fileKey: base.figma.fileKey, why: 'Picked on the References canvas', brand: base.brand || null, brandName: base.brandName || base.sourceName } : null };
 }
 
 // ---- presentations: a deck of chosen designs, in the app at once, and in Figma when asked -----------------------------------

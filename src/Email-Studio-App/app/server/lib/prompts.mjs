@@ -1,6 +1,7 @@
 // The prompt and the answer schema of every AI job. Agents read the constitution and the skills by path
 // (slash commands and other MCP servers are off in these sessions, which keeps each step small).
 
+import { boardBlendNotes } from './inspo.mjs';
 const HEAD = (role) => `You are the ${role} of this Email Studio, working headless for the studio's owner.
 Read CLAUDE.md first and follow it exactly. The owner is not watching this session: never ask a question here,
 write questions into the files named below. Never post, comment, message, publish or send anything.`;
@@ -101,7 +102,7 @@ Name the design you started from in build.json → precedent {nodeId, name, file
 function prospectLine(c, emailId, brand) {
   return `This email is for ${c.name}${c.website ? ` (${c.website})` : ''}, one of ${brand.name}'s brands. Its look comes from brands/${brand.slug}/emails/${emailId}/prospect.json (logo, colours, fonts, read from its website): use ${c.name}'s logo, colours and the closest Figma font to ${c.fonts?.[0]?.value || 'its web font'}${c.error ? ` (the website couldn't be read: ${c.error}; take the look from the photos and the brief, and say so in DECISION.md)` : ''}. ${brand.name}'s rules in BRAND.md still apply to everything.${c.products?.length || c.about || c.research ? `
 The same file also holds what the app read about ${c.name}: ${[c.products?.length ? `its products with real names, prices and photos (products)` : null, c.about?.text ? 'its own story (about.text)' : c.about?.pictures?.length ? `its story, typed inside pictures (${c.about.pictures.map((x) => x.file).join(', ')}: open them)` : null, c.offers?.length ? 'the offers on its site (offers)' : null, c.language?.name ? `its language (${c.language.name})` : null, c.research?.text ? 'research notes from the web (research.text)' : null].filter(Boolean).join(', ')}. Use them for photos and wording; never show a price, offer or claim that is not in the brief or in that file.
-Pictures chosen on the lead's board are already in assets/ as "lead-…" files (assets/index.json: from "lead board", board = where it was found, page = the page it came from). Use those before anything else, and only those or the brief's files: never a picture from another brand. The person checks where every part came from, so in build.json write for every row "from" (the design and row its layout was borrowed from) and "asset" (the assets/ file it shows, or None).` : ''}
+Pictures chosen on the lead's board are already in assets/ as "lead-…" files (assets/index.json: from "lead board", board = where it was found, page = the page it came from). Use those before anything else, and only those or the brief's files: never a picture from another brand. The person checks where every part came from, so in build.json write for every row "from" (the design and row its layout was borrowed from) and "asset" (the assets/ file it shows, or None).` : ''}${boardBlendNotes(brand.slug, c.slug)}
 `;
 }
 

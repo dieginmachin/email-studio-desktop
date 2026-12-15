@@ -6,6 +6,20 @@ import { startTour } from './help.js';
 import { wire } from './wire.js';
 
 export const NEWS = [
+  { version: '1.2.4', headline: 'Find references live, blend them by percent, and a product shot kit for every lead', items: [
+    { tag: 'new', art: 'board', short: 'Find references', title: 'Find references: a live wall you search',
+      text: 'Type what you are looking for and a wall of designs comes back: your own references first, then Pinterest live in a few seconds, where pins from the email and ad libraries turn up too. Choose Emails, Static ads, Instagram posts or Product shots to aim the search. Under Emails, real email designs come first and are marked; when a product name brings back mostly ads, the wall says so and offers broader words. Instagram and Meta’s Ad Library switch on with an Apify token. Pick up to 12 and keep them: in References, each with the page it came from, or on a lead’s board.',
+      where: ['References', 'Find references'], act: 'references', label: 'Open References' },
+    { tag: 'new', art: 'remix', short: 'Blend by percent', title: 'Blend: how much each reference counts',
+      text: 'With two or more references, each one gets a slider and the shares always add up to 100. A share is a number of rows: at 60 / 25 / 15, five rows of the email follow the first reference, two the second and one the third. The highest share leads and wins when two disagree, and 0% means look only. Say what to take from each: layout, imagery, colour or type. It is set before the build starts, in a remix and on a lead’s board.',
+      where: ['References', 'pick two or more', 'Remix'], act: 'references', label: 'Open References' },
+    { tag: 'new', art: 'lead', short: 'Product shot kit', title: 'Twelve product shots every brand needs, made in Pomelli',
+      text: 'A lead’s board now has a kit of twelve standard shots: front, three-quarter, back, the range, a close detail, in hand, packaging, in use, in its place, a flat lay, one with room for words and a seasonal one. Each has a prompt written from the brand’s card. One press copies it, opens Pomelli and files the download under that shot. The run sheet hands every missing shot to Claude in Chrome in one go.',
+      where: ['Lead board', 'Product shots'], act: 'workflows', label: 'Open Workflows' },
+    { tag: 'new', art: 'match', short: 'Place like a reference', title: 'Place the product like a reference',
+      text: 'Open a reference next to one of your shots and drag a box where the product sits, and a second box where the words go. The app writes the edit for Pomelli in numbers: the product from 60% to 90% across and 25% to 75% down, that space left empty, the surface and the light. Pomelli lands the product in the right part of the frame with the space kept clear, but not to the pixel: check the result before it goes into an email.',
+      where: ['Lead board', 'Product shots', 'Place like a reference'], act: 'workflows', label: 'Open Workflows' },
+  ] },
   { version: '1.2.3', headline: 'A new lead, start to finish: its brand, references, your picks and one doc', items: [
     { tag: 'new', art: 'lead', short: 'New lead workflow', title: 'New lead: brand, references, one doc',
       text: 'One workflow for a pitch. It reads the lead’s brand from its website (logo, colours, type, products with prices, its story) and writes its guidelines. Claude then gathers references by itself: the lead’s own socials, competitors, lookalike sites, Pinterest pins and emails from Really Good Emails, each with its page. The run waits for your own pictures and links, then plans the email and three ad concepts.',

@@ -1,7 +1,29 @@
 EMAIL STUDIO: CHANGELOG
 Free updates for every 1.x buyer. Your studio (brands, rule books, libraries, emails, settings) is kept when you update.
 
-v1.2.2 ({{DATE}}): New brands from the chat, workflows, where every picture came from, the activity command, wireframes, the Help center, What's new
+v1.2.4 ({{DATE}}): Find references live, blend them by percent, and a product shot kit for every lead
+- Find references (References, top right, or a lead's board): type what you are looking for and a wall of designs
+  comes back, your own references first, then Pinterest live. Choose Emails, Static ads, Instagram posts, Product
+  shots or Anything. Pick up to 12 and keep them, each with the page it came from. Instagram and Meta's Ad Library
+  need an Apify token; these two have not been run against the live services yet.
+- Blend by percent: with two or more references each gets a slider, and the shares always add up to 100. A share is a
+  number of rows of the email. The highest leads; 0% is look only. Say what to take from each: layout, imagery,
+  colour or type. In a remix and on a lead's board.
+- Product shots on a lead's board: twelve standard shots, each with a prompt written from the brand's card. One press
+  copies it, opens Pomelli and files the download under that shot. "Copy the run sheet" lists every missing shot for
+  Claude in Chrome.
+- Place like a reference: drag a box where the product sits (and one for the words) and the app writes the edit for
+  Pomelli in percentages. Close, not to the pixel: check the result.
+
+v1.2.3 (2026-12-10): A new lead from start to finish, and workflows you can edit
+- "New lead: brand, references, one doc": reads the lead's brand from its website, gathers references with the page of
+  each, waits for your own pictures and links, then makes one doc with the brand, references, ad concepts and emails.
+- Sites that block automated readers are read in your own browser with a small capture script.
+- Links on a lead's board: paste any page, not only a picture. Competitors and lookalikes are inspiration only.
+- Workflows can be edited: name, triggers (button, chat command, schedule, link), form fields, steps and your own
+  instructions. Runs update live in the app and in the chat; /lead brand.com starts the new-lead workflow.
+
+v1.2.2 (2026-12-09): New brands from the chat, workflows, where every picture came from, the activity command, wireframes, the Help center, What's new
 - Workflows (in the menu): recipes you install once and run with one form. Every step says who does it: the app (no
   AI), you, or Claude. A run goes on by itself and stops at your steps with the one button you need. Three come
   with the app: "New lead: pictures, Pomelli and 3 concepts", "Lead mood board" (no Claude) and "New client: welcome
@@ -99,7 +121,7 @@ v1.2.0 (2026-12-09): References, Klaviyo, Batches, and every email starts from y
 - Activity now lives inside Batches ("Everything that ran"): one place for what runs.
 - Feel: buttons answer the press, panels and toasts open on a faster curve, all of it off with reduced motion.
 
-v1.1.14 ({{DATE}}): Briefs that name products without links no longer get stuck
+v1.1.14 (2026-11-25): Briefs that name products without links no longer get stuck
 - A brief that names its products but has no links to them ("no products or template named") is no longer blocked.
   It now shows "products not linked yet" as a warning, and the brief can be designed.
 - Fit to the studio brief looks up products named without a link on the brand's own store (Shopify) and adds their

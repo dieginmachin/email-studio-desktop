@@ -2,7 +2,8 @@
 import { findDesign } from './canvas.js';
 import { waitingCount } from './flow.js';
 import { viewBrandsCanvas } from './brands.js';
-import { viewReferences } from './refs.js';
+import { hook as hookRefs, viewReferences } from './refs.js';
+import { initFind } from './find.js';
 import { helpEvent, viewHelp as viewHelpCenter } from './help.js';
 import { initWhatsNew, newsCard } from './whatsnew.js';
 import { boardEvent, initBoard } from './inspo.js';
@@ -405,6 +406,8 @@ const CANVAS = {
 initActivity(CANVAS);
 initWhatsNew(CANVAS);
 initBoard(CANVAS);
+initFind(CANVAS);
+hookRefs(CANVAS);
 
 function go(v) {
   // what runs and what ran: the activity command, over whatever page is open
@@ -1506,7 +1509,7 @@ async function viewSettings(main) {
         h('h2', {}, 'Connections'),
         connRow('Claude', S.setup.claude.loggedIn, S.setup.claude.loggedIn ? `${S.setup.claude.subscriptionType || ''} plan · Claude Code ${S.setup.claude.version || ''}` : 'Not signed in', S.setup.claude.loggedIn ? null : act('Sign in', () => api('/api/claude/login', { method: 'POST' }), 'small')),
         connRow('Figma for Claude', S.setup.figmaMcp.connected, S.setup.figmaMcp.connected ? 'Claude can build in your Figma files' : S.setup.figmaMcp.detail || 'Not connected', h('div', { class: 'row' }, !S.setup.figmaMcp.connected ? act('Connect', () => api('/api/figma/connect', { method: 'POST' }), 'small') : null, act('Test', async () => { await api('/api/figma/check', { method: 'POST' }); toast('Testing: see Activity.'); }, 'small'))),
-        ['figma', ...PM_TOOLS, 'klaviyo'].map((t) => tokenRow(t, c[t] || { set: false })),
+        ['figma', ...PM_TOOLS, 'klaviyo', 'apify'].map((t) => tokenRow(t, c[t] || { set: false })),
         act('Check all again', async () => { await loadSetup(true); refresh(); }, 'small'),
       ),
       slackSettings(CANVAS),
@@ -1537,7 +1540,7 @@ function connRow(name, ok, detail, action) {
   return h('div', { class: 'row spread', style: { borderBottom: '1px solid var(--line)', paddingBottom: '10px' } }, h('div', {}, h('b', {}, name), h('div', { class: 'muted small' }, detail)), h('div', { class: 'row' }, h('span', { class: `pill ${ok ? 'ok' : 'bad'}` }, ok ? 'connected' : 'not connected'), action));
 }
 function tokenRow(t, c) {
-  const label = { figma: 'Figma token (previews + free checks)', asana: 'Asana', clickup: 'ClickUp', monday: 'Monday', klaviyo: 'Klaviyo (read-only key: templates, flows, campaigns)' }[t];
+  const label = { figma: 'Figma token (previews + free checks)', asana: 'Asana', clickup: 'ClickUp', monday: 'Monday', klaviyo: 'Klaviyo (read-only key: templates, flows, campaigns)', apify: 'Apify (Find references: Instagram and Meta’s Ad Library)' }[t];
   const input = h('input', { type: 'password', placeholder: c.set ? `…${c.last4}` : 'paste a token', style: { width: '200px' }, autocomplete: 'off' });
   return connRow(label, c.set, c.set ? `${c.name || c.email || ''} · saved ${ago(c.savedAt)}` : 'No token', h('div', { class: 'row' }, input, act(c.set ? 'Replace' : 'Save', async () => { const r = await api(`/api/connections/${t}`, { method: 'PUT', body: { token: input.value } }); S.setup.connections = r.connections; toast(`Works: ${r.who.name || r.who.email}`); refresh(); }, 'small'), c.set ? act('Remove', async () => { S.setup.connections = await api(`/api/connections/${t}`, { method: 'DELETE' }); refresh(); }, 'small ghost') : null));
 }

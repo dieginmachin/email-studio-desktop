@@ -13,6 +13,8 @@ import { basename, join } from 'node:path';
 import { BRANDS_DIR, STUDIO_DIR, brandSlugs } from './paths.mjs';
 import { readJson, writeJson } from './store.mjs';
 import { isBlocked } from './capture.mjs';
+import { TAKES, blendNotes, normalize } from './blend.mjs';
+import { editPrompt, genPrompt, kit, runSheet, shotOf } from './shots.mjs';
 
 const UA = { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36' };
 const tf = (id) => `${String(id).replace(/[^0-9A-Za-z-]/g, '-')}.png`;
@@ -23,10 +25,10 @@ const okSlug = (s) => /^[a-z0-9-]{1,60}$/.test(String(s || ''));
 export const KINDS = {
   site: 'From the website', product: 'Product photo', about: 'About page', logo: 'Logo', social: 'Social media',
   found: 'Found online', reference: 'Reference design', pomelli: 'Pomelli', generated: 'AI image', upload: 'Added by you',
-  competitor: 'Competitor', lookalike: 'Lookalike site', pinterest: 'Pinterest', emailref: 'Email reference', link: 'Link',
+  competitor: 'Competitor', lookalike: 'Lookalike site', pinterest: 'Pinterest', emailref: 'Email reference', adref: 'Ad reference', link: 'Link',
 };
 // what each kind is for, said on the board and in the lead doc
-export const REFERENCE_KINDS = new Set(['reference', 'competitor', 'lookalike', 'pinterest', 'emailref', 'link']);
+export const REFERENCE_KINDS = new Set(['reference', 'competitor', 'lookalike', 'pinterest', 'emailref', 'adref', 'link']);
 // pictures the emails may show; reference designs are inspiration only (they belong to another brand)
 const USABLE = new Set(['site', 'product', 'about', 'logo', 'social', 'found', 'pomelli', 'generated', 'upload']);
 
@@ -115,7 +117,13 @@ export function boardSummary(ws, lead) {
 }
 export function getBoard(ws, lead) {
   const card = cardOf(ws, lead);
-  return { ...withUrls(ws, lead, indexOf(ws, lead)), name: card?.name || lead, website: card?.website || null, folder: boardDir(ws, lead), pomelli: watchState(ws, lead) };
+  const b = withUrls(ws, lead, indexOf(ws, lead));
+  return { ...b, name: card?.name || lead, website: card?.website || null, folder: boardDir(ws, lead), pomelli: watchState(ws, lead), blend: boardBlend(b.items), kit: kit(card, b.items), takes: TAKES };
+}
+// the references that carry a share, as a blend adding up to 100 (none set = no blend yet)
+export function boardBlend(items = []) {
+  const refs = items.filter((x) => REFERENCE_KINDS.has(x.kind) && Number.isFinite(x.weight));
+  return refs.length > 1 ? normalize(refs.map((x) => ({ id: x.id, title: x.title || KINDS[x.kind], weight: x.weight, take: x.take }))) : [];
 }
 export function boardFile(ws, lead, name) {
   const f = join(boardDir(ws, lead), basename(String(name)));
@@ -142,7 +150,7 @@ async function download(url) {
   return { buf, ext };
 }
 // one picture onto the board: a link (downloaded now, so it can't vanish) or a file's bytes
-async function put(ws, lead, idx, { kind = 'found', title = '', src = null, page = null, data = null, name = null, file = null, by = 'studio', pick = null, note = null }) {
+async function put(ws, lead, idx, { kind = 'found', title = '', src = null, page = null, data = null, name = null, file = null, by = 'studio', pick = null, note = null, extra = null }) {
   if (src && idx.items.some((x) => x.src === src)) return null;
   if (!src && !data && !file && page && idx.items.some((x) => x.page === page)) return null;
   const n = idx.items.reduce((m, x) => Math.max(m, x.n || 0), 0) + 1;
@@ -166,7 +174,7 @@ async function put(ws, lead, idx, { kind = 'found', title = '', src = null, page
   const fname = `${String(n).padStart(2, '0')}-${kind}-${safeName((title || name || 'image').replace(/\.\w+$/, '')).slice(0, 40)}.${ext}`;
   mkdirSync(boardDir(ws, lead), { recursive: true });
   if (buf) writeFileSync(join(boardDir(ws, lead), fname), buf); else copyFileSync(file, join(boardDir(ws, lead), fname));
-  const item = { id: `i${n}`, n, kind, title: String(title || name || '').slice(0, 120), src, page, file: fname, by, note, pick: pick ?? USABLE.has(kind), at: new Date().toISOString() };
+  const item = { id: `i${n}`, n, kind, title: String(title || name || '').slice(0, 120), src, page, file: fname, by, note, pick: pick ?? USABLE.has(kind), at: new Date().toISOString(), ...(extra || {}) };
   idx.items.push(item);
   return item;
 }
@@ -223,7 +231,7 @@ export async function addToBoard(ws, lead, body = {}) {
   saveIndex(ws, lead, idx);
   return { ...getBoard(ws, lead), added, failed };
 }
-export function changeBoard(ws, lead, id, { pick, remove = false, title } = {}) {
+export function changeBoard(ws, lead, id, { pick, remove = false, title, weight, take, shot } = {}) {
   const idx = indexOf(ws, lead);
   const it = idx.items.find((x) => x.id === id);
   if (!it) throw new Error('Not on the board.');
@@ -233,6 +241,11 @@ export function changeBoard(ws, lead, id, { pick, remove = false, title } = {}) 
   } else {
     if (pick != null) it.pick = !!pick && USABLE.has(it.kind);
     if (title != null) it.title = String(title).slice(0, 120);
+    // a reference's share of the blend (0 to 100; the board shows them adding up to 100) and what to take from it
+    if (weight != null && REFERENCE_KINDS.has(it.kind)) it.weight = Math.max(0, Math.min(100, Math.round(Number(weight) || 0)));
+    if (Array.isArray(take) && REFERENCE_KINDS.has(it.kind)) it.take = take.map(String).slice(0, 4);
+    // a picture already on the board named as one of the standard product shots ('' takes the name away)
+    if (shot != null && USABLE.has(it.kind)) { if (shotOf(shot)) { it.shot = shot; it.stage = it.stage || 'base'; } else { delete it.shot; delete it.stage; } }
   }
   saveIndex(ws, lead, idx);
   return getBoard(ws, lead);
@@ -268,10 +281,10 @@ export function pomelliBrief(ws, lead, { count = 6, idea = '' } = {}) {
     c.language?.name && !/english/i.test(c.language.name) ? `The audience speaks ${c.language.name}: scenes should feel local to them.` : null,
   ].filter(Boolean).join('\n');
 }
-export function watchDownloads(ws, lead, { count = 6, minutes = 30, dir = join(process.env.HOME || '', 'Downloads'), onAdd = () => {} } = {}) {
+export function watchDownloads(ws, lead, { count = 6, minutes = 30, dir = join(process.env.HOME || '', 'Downloads'), onAdd = () => {}, tag = null } = {}) {
   const key = `${ws}/${lead}`;
   stopWatch(ws, lead);
-  const w = { since: Date.now() - 2000, until: Date.now() + minutes * 60000, want: Math.max(1, Math.min(8, Number(count) || 6)), got: [], seen: new Set(), dir };
+  const w = { since: Date.now() - 2000, until: Date.now() + minutes * 60000, want: Math.max(1, Math.min(12, Number(count) || 6)), got: [], seen: new Set(), dir, tag };
   const tick = async () => {
     if (Date.now() > w.until || w.got.length >= w.want) return stopWatch(ws, lead);
     let names = [];
@@ -284,8 +297,9 @@ export function watchDownloads(ws, lead, { count = 6, minutes = 30, dir = join(p
       if (Date.now() - st.mtimeMs < 1500) continue; // still being written
       w.seen.add(f);
       const idx = indexOf(ws, lead);
+      const tag = Array.isArray(w.tag) ? w.tag[w.got.length] || null : w.tag; // a run sheet names its shots in order
       try {
-        const it = await put(ws, lead, idx, { kind: 'pomelli', title: f.replace(/\.\w+$/, ''), file: full, by: 'Pomelli', note: 'Made in Pomelli from the brief the app wrote', src: `pomelli:${f}:${st.size}` });
+        const it = await put(ws, lead, idx, { kind: 'pomelli', title: f.replace(/\.\w+$/, ''), file: full, by: 'Pomelli', note: tag?.note || 'Made in Pomelli from the brief the app wrote', src: `pomelli:${f}:${st.size}`, extra: tag ? { shot: tag.shot || null, stage: tag.stage || 'base', of: tag.of || null, ref: tag.ref || null, prompt: tag.prompt || null } : null });
         saveIndex(ws, lead, idx);
         if (it) { w.got.push(it.id); onAdd(it); }
       } catch {}
@@ -302,5 +316,38 @@ export function stopWatch(ws, lead) {
 }
 export function watchState(ws, lead) {
   const w = watches.get(`${ws}/${lead}`);
-  return w ? { watching: true, want: w.want, got: w.got.length, until: new Date(w.until).toISOString(), dir: w.dir } : { watching: false };
+  return w ? { watching: true, want: w.want, got: w.got.length, until: new Date(w.until).toISOString(), dir: w.dir, shot: (Array.isArray(w.tag) ? w.tag[w.got.length] : w.tag)?.shot || null, stage: (Array.isArray(w.tag) ? w.tag[w.got.length] : w.tag)?.stage || null, sheet: Array.isArray(w.tag) } : { watching: false };
+}
+
+// ---- product shots: the standard list, one prompt per shot for Pomelli, and the edit that places the product like a reference
+export function shotPrompt(ws, lead, shot, { product = '' } = {}) {
+  const c = cardOf(ws, lead);
+  if (!c) throw new Error(`No brand card for "${lead}" in ${ws}.`);
+  return genPrompt(c, shot, product);
+}
+export function shotEdit(ws, lead, { base, ref = null, place, space = null, background = '', light = '', notes = '', product = '', ratio = null } = {}) {
+  const idx = indexOf(ws, lead);
+  const b = idx.items.find((x) => x.id === base && x.file);
+  if (!b) throw new Error('Pick the picture to edit: one already on the board.');
+  const r = ref ? idx.items.find((x) => x.id === ref) : null;
+  const c = cardOf(ws, lead);
+  const prompt = editPrompt({ shot: b.shot || null, product: product || c?.products?.[0]?.name || '', ratio, place, space, background, light, notes, ref: r ? r.title || KINDS[r.kind] : '' });
+  return { prompt, base: b.id, baseFile: join(boardDir(ws, lead), b.file), ref: r?.id || null, shot: b.shot || null };
+}
+export function shotSheet(ws, lead, opts = {}) {
+  const c = cardOf(ws, lead);
+  if (!c) throw new Error(`No brand card for "${lead}" in ${ws}.`);
+  return runSheet(c, indexOf(ws, lead).items, { ...opts, url: POMELLI_URL });
+}
+
+// the blend, in words, for the build of a lead's email: which references count and how much (empty when no shares are set)
+export function boardBlendNotes(ws, lead) {
+  try {
+    if (!okSlug(ws) || !okSlug(lead)) return '';
+    const idx = indexOf(ws, lead);
+    const blend = boardBlend(idx.items);
+    if (blend.length < 2) return '';
+    const files = blend.map((p) => { const it = idx.items.find((x) => x.id === p.id); return `- “${p.title}”: ${it?.file ? `brands/${ws}/prospects/${lead}.board/${it.file}` : it?.page || 'link only'}${it?.page && it?.file ? ` (${it.page})` : ''}`; });
+    return `\nThe person set how much each reference on the lead's board counts. Read these pictures for their structure only (never their images, logo or words):\n${files.join('\n')}\n${blendNotes(blend)}`;
+  } catch { return ''; }
 }

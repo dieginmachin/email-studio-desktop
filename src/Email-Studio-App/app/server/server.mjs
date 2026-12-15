@@ -13,7 +13,7 @@ import { platform } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { askHelp, guide, initHelp, stopHelp } from './lib/help.mjs';
 import { activity } from './lib/activity.mjs';
-import { REF_FILES, addShots, addSource, createPresentation, presentation, refDossier, refsData, remixPlan, removeItem, removePresentation, removeSource, syncRefs, syncSource, untagged, updateItem } from './lib/refs.mjs';
+import { REF_FILES, addFound, addShots, addSource, createPresentation, presentation, refDossier, refsData, remixPlan, removeItem, removePresentation, removeSource, syncRefs, syncSource, untagged, updateItem } from './lib/refs.mjs';
 import { BRANDS_DIR, DATA_DIR, GUI_DIR, ROOT_DIR, STUDIO_DIR, STUDIO_FROM, TEMPLATE_DIR, VERSION, brandSlugs, ensureStudio } from './lib/paths.mjs';
 import { homedir } from 'node:os';
 import { dirname as dirOf } from 'node:path';
@@ -27,7 +27,10 @@ import { stageDiscard, stageQueue, stageRestore } from './lib/stage.mjs';
 import { STUDIO_BATCH, parseStudioDeskId, syncStudioDesk, syncStudioRuns } from './lib/studiodesk.mjs';
 import { layout as orgLayout, moveEmails } from './lib/organize.mjs';
 import { cardChat, deleteChat, getChat, heldLead, holdChat, initChat, listChats, mirrorChat, saveUpload, sendChat, stopChat, uploadPath } from './lib/chat.mjs';
-import { POMELLI_URL, addToBoard, boardFile, boardSummary, changeBoard, gatherBoard, getBoard, pomelliBrief, sourcesOf, stopWatch, watchDownloads, watchState } from './lib/inspo.mjs';
+import { POMELLI_URL, addToBoard, boardFile, boardSummary, changeBoard, gatherBoard, getBoard, pomelliBrief, shotEdit, shotPrompt, shotSheet, sourcesOf, stopWatch, watchDownloads, watchState } from './lib/inspo.mjs';
+import { fetchPicture, findRefs, findSetup, keepable } from './lib/find.mjs';
+import { STANDARD_SHOTS, shotOf } from './lib/shots.mjs';
+import { TAKES } from './lib/blend.mjs';
 import { captureWatching, importCapture, isBlocked, startCapture, writeGuidelines } from './lib/capture.mjs';
 import { buildLeadDoc, docDir, docState, leadEmails, saveDocParts } from './lib/leaddoc.mjs';
 import { chatCommands, create as createWorkflow, getRun, hook as workflowHook, initWorkflows, listRuns as workflowRuns, install as installWorkflow, library as workflowLibrary, nextRun, reset as resetWorkflow, runAction, saveDef, startFromChat, startRun, tune as tuneWorkflow, uninstall as uninstallWorkflow } from './lib/workflows.mjs';
@@ -516,6 +519,47 @@ function startPomelli(ws, lead, b = {}) {
   return { brief, url: POMELLI_URL, watch };
 }
 
+// one standard product shot: its prompt, Pomelli opened, and the next picture downloaded lands on the board as that shot
+function startShot(ws, lead, shot, b = {}) {
+  if (!shotOf(shot)) throw new Error('That shot is not on the standard list.');
+  const prompt = shotPrompt(ws, lead, shot, b);
+  const watch = watchDownloads(ws, lead, { count: 1, onAdd: () => bus.emit('inspo', { ws, lead }), tag: { shot, stage: 'base', prompt, note: `${shotOf(shot).name}: made in Pomelli from the prompt the app wrote` } });
+  if (b.open !== false) opener(POMELLI_URL);
+  bus.emit('inspo', { ws, lead });
+  return { prompt, url: POMELLI_URL, watch };
+}
+// the edit that places the product like a reference: its prompt, the base picture shown in its folder (to drop into
+// Pomelli), and the next download lands on the board as the edited shot
+function startShotEdit(ws, lead, b = {}) {
+  const e = shotEdit(ws, lead, b);
+  if (b.preview) return { prompt: e.prompt, base: e.base };
+  const watch = watchDownloads(ws, lead, { count: 1, onAdd: () => bus.emit('inspo', { ws, lead }), tag: { shot: e.shot, stage: 'edit', of: e.base, ref: e.ref, prompt: e.prompt, note: 'Edited in Pomelli to sit like the reference' } });
+  if (b.open !== false) {
+    if (process.platform === 'darwin') spawn('open', ['-R', e.baseFile], { detached: true, stdio: 'ignore' }).unref(); else openFolder(ws, lead);
+    opener(POMELLI_URL);
+  }
+  bus.emit('inspo', { ws, lead });
+  return { prompt: e.prompt, url: POMELLI_URL, watch, base: e.base };
+}
+// what was picked in Find references, kept: in References (a picture with its page), or on a lead's board as inspiration
+async function keepFound(b = {}) {
+  const list = (Array.isArray(b.items) ? b.items : []).map(keepable).filter(Boolean).slice(0, 30);
+  if (!list.length) throw new Error('Pick the pictures to keep first.');
+  if (b.to?.ws && b.to?.lead) {
+    const kind = (x) => (x.lens === 'email' ? 'emailref' : x.lens === 'ad' || x.source === 'metaads' ? 'adref' : x.source === 'pinterest' ? 'pinterest' : 'link');
+    const r = await addToBoard(b.to.ws, b.to.lead, { items: list.map((x) => ({ url: x.img, page: x.page, title: x.title, kind: kind(x), by: x.by, note: `Found with “${x.q}”` })) });
+    bus.emit('inspo', { ws: b.to.ws, lead: b.to.lead });
+    return { added: r.added, failed: r.failed, board: true, items: r.items.map((i) => ({ id: i.id, src: i.src })) };
+  }
+  const got = [], failed = [];
+  for (const x of list) {
+    try { const pic = await fetchPicture(x.img); got.push({ ...pic, fid: x.fid, key: x.img.split('?')[0].slice(-120), title: x.title, page: x.page, source: x.source, by: x.by, lens: x.lens, q: x.q }); }
+    catch (e) { failed.push({ title: x.title, error: e.message }); }
+  }
+  if (!got.length) throw new Error(failed[0]?.error || 'None of them could be kept.');
+  return { ...addFound(got), failed };
+}
+
 // ---- API ---------------------------------------------------------------------------------------------------------------
 async function api(req, res, url) {
   const p = url.pathname;
@@ -568,7 +612,7 @@ async function api(req, res, url) {
   if (p === '/api/figma/check' && m === 'POST') return send(res, 200, enqueue({ type: 'ping' }));
 
   // connections (tokens are written to studio/secrets and never sent back)
-  if ((mm = p.match(/^\/api\/connections\/(asana|clickup|monday|figma|slack|klaviyo)$/))) {
+  if ((mm = p.match(/^\/api\/connections\/(asana|clickup|monday|figma|slack|klaviyo|apify)$/))) {
     const t = mm[1];
     if (m === 'DELETE') {
       setSecret(t, null);
@@ -582,10 +626,16 @@ async function api(req, res, url) {
       try {
         if (t === 'figma') who = await (await tool('figma')).me(tok);
         else if (t === 'klaviyo') who = await (await tool('klaviyo')).me(tok);
+        else if (t === 'apify') {
+          const r = await fetch(`${process.env.EMAIL_STUDIO_APIFY_API || 'https://api.apify.com/v2'}/users/me`, { headers: { authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(15000) });
+          if (!r.ok) throw Object.assign(new Error(`Apify answered ${r.status}`), { status: r.status });
+          const u = (await r.json()).data || {};
+          who = { name: u.username || 'Apify', email: u.email || null, workspaces: [] };
+        }
         else if (t === 'slack') { const a = await slackApi('auth.test', {}, tok); who = { name: `${a.user} · ${a.team}`, email: null, workspaces: [{ name: a.team }] }; }
         else who = await (await tool('pm-client')).whoami(t, tok);
       } catch (e) {
-        const name = { asana: 'Asana', clickup: 'ClickUp', monday: 'Monday', figma: 'Figma', slack: 'Slack', klaviyo: 'Klaviyo' }[t];
+        const name = { asana: 'Asana', clickup: 'ClickUp', monday: 'Monday', figma: 'Figma', slack: 'Slack', klaviyo: 'Klaviyo', apify: 'Apify' }[t];
         throw new Error(e.status === 401 || e.status === 403 ? `${name} didn't accept that token. Copy it again (the whole thing) and paste it here.` : `Couldn't reach ${name}: ${e.message}`);
       }
       setSecret(t, { token: tok, name: who.name, email: who.email });
@@ -766,6 +816,10 @@ async function api(req, res, url) {
     if (!untagged(1).length) throw new Error('Every picture is already read.');
     return send(res, 200, enqueue({ type: 'reftag', title: 'Read new references' }));
   }
+  // Find references: one question, one source at a time (the page asks them side by side and shows the quick ones first)
+  if (p === '/api/find/setup' && m === 'GET') return send(res, 200, { ...findSetup(), takes: TAKES });
+  if (p === '/api/find' && m === 'GET') return send(res, 200, await findRefs({ q: q.q, lens: q.lens, source: q.source, more: q.more || null, studio: q.source === 'studio' ? await refsData() : null }));
+  if (p === '/api/find/keep' && m === 'POST') return send(res, 200, await keepFound(await readBody(req)));
   if (p === '/api/refs/remix' && m === 'POST') {
     const b = await readBody(req);
     const plan = await remixPlan(b);
@@ -868,6 +922,23 @@ async function api(req, res, url) {
     if (m === 'DELETE') return send(res, 200, stopWatch(ws, lead));
     if (m === 'GET') return send(res, 200, { brief: pomelliBrief(ws, lead, Object.fromEntries(url.searchParams)), url: POMELLI_URL });
     return send(res, 200, startPomelli(ws, lead, await readBody(req)));
+  }
+  // product shots: the standard list, one shot's prompt, one shot started in Pomelli, the placing edit, the run sheet
+  if (p === '/api/shots/standard' && m === 'GET') return send(res, 200, { shots: STANDARD_SHOTS });
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/shots\/sheet$/)) && m === 'GET') return send(res, 200, shotSheet(mm[1], mm[2], { product: q.product || '' }));
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/shots\/sheet$/)) && m === 'POST') {
+    // the run sheet handed to Claude in Chrome (or a person): the downloads that follow are filed as its shots, in order
+    const [, ws, lead] = mm;
+    const sheet = shotSheet(ws, lead, await readBody(req));
+    if (!sheet.count) return send(res, 200, sheet);
+    const watch = watchDownloads(ws, lead, { count: sheet.count, minutes: 90, onAdd: () => bus.emit('inspo', { ws, lead }), tag: sheet.shots.map((s) => ({ shot: s, stage: 'base', note: `${shotOf(s).name}: made in Pomelli from the run sheet` })) });
+    bus.emit('inspo', { ws, lead });
+    return send(res, 200, { ...sheet, watch });
+  }
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/shots\/edit$/)) && m === 'POST') return send(res, 200, startShotEdit(mm[1], mm[2], await readBody(req)));
+  if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/shots\/([a-z]+)$/))) {
+    if (m === 'GET') return send(res, 200, { prompt: shotPrompt(mm[1], mm[2], mm[3], { product: q.product || '' }), url: POMELLI_URL });
+    if (m === 'POST') return send(res, 200, startShot(mm[1], mm[2], mm[3], await readBody(req)));
   }
   if ((mm = p.match(/^\/api\/inspo\/([a-z0-9-]+)\/([a-z0-9-]+)\/open$/)) && m === 'POST') {
     return send(res, 200, { opened: openFolder(mm[1], mm[2]) });
@@ -1186,6 +1257,11 @@ const server = createServer(async (req, res) => {
       // anything that could run as a page on this origin (html, svg, js) goes out as plain text
       if (f && /\.(svg|html?|xhtml|js|mjs|xml)$/i.test(f) && existsSync(f)) { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'x-content-type-options': 'nosniff', 'content-disposition': 'attachment' }); return createReadStream(f).pipe(res); }
       return serveFile(res, f);
+    }
+    if (url.pathname === '/find/img') {
+      // a picture the finder showed, from a host that refuses a browser coming from another site (known picture hosts only)
+      try { const pic = await fetchPicture(url.searchParams.get('u')); res.writeHead(200, { 'content-type': pic.type, 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' }); return res.end(pic.buf); }
+      catch { res.writeHead(404); return res.end(); }
     }
     if (url.pathname.startsWith('/refs/file/')) {
       // reference pictures and saved Klaviyo HTML: studio/references/files/<name>; HTML is shown sandboxed, scripts off

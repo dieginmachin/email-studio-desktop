@@ -7,6 +7,7 @@
 //   Side     · the picked reference's dossier (what it is, what it can and can't do, what was built from it), its tags,
 //              and the actions: Remix, Presentation, Dossier in Figma
 import { WIRE_NAMES, patternWire, wire, wireBlocks } from './wire.js';
+import { blendBody, blendControl } from './blend.js';
 const R = { X: null, root: null, data: null, sel: new Set(), arrange: 'source', zoom: 150, q: '', use: '', dossier: null, dossierFor: null, modal: null, deck: null, slim: false };
 try { R.slim = localStorage.getItem('es.refs.slim') === '1'; } catch {}
 try { R.arrange = localStorage.getItem('es.refs.arrange') || 'source'; R.zoom = Number(localStorage.getItem('es.refs.zoom')) || 150; } catch {}
@@ -18,12 +19,27 @@ const ARR = [['source', 'Source'], ['kind', 'Kind of email'], ['use', 'What you 
 
 export function viewReferences(main, helpers) {
   R.X = helpers;
+  hook(helpers);
   main.classList.add('main-canvas');
   if (!R.root) build();
   main.append(R.root);
   load();
 }
 
+// what the finder calls: open the remix window on references it just kept, and show new ones on the board
+export function hook(X) {
+  if (X.remixRefs) return;
+  R.X = R.X || X;
+  X.remixRefs = async (ids, blend = null) => {
+    try { R.data = await X.api('/api/refs'); } catch (e) { return X.toast(e.message, true); }
+    const picked = ids.map((id) => R.data.items.find((i) => i.id === id)).filter(Boolean);
+    if (!picked.length) return X.toast('Those references are gone.', true);
+    R.sel = new Set(picked.map((i) => i.id));
+    if (R.root?.isConnected) draw();
+    openRemix(picked, blend);
+  };
+  X.refsChanged = (ids = []) => { if (R.root?.isConnected) { R.sel = new Set(ids.slice(0, 12)); load(); } };
+}
 async function load() {
   try {
     R.data = await R.X.api('/api/refs');
@@ -108,7 +124,8 @@ function drawTop() {
         h('div', { class: 'cv-group' }, h('button', { class: 'small ghost', title: 'Smaller', 'aria-label': 'Smaller', onclick: () => setZoom(R.zoom / 1.25) }, '−'), R.zoomLabel, h('button', { class: 'small ghost', title: 'Bigger', 'aria-label': 'Bigger', onclick: () => setZoom(R.zoom * 1.25) }, '+')),
         h('button', { class: 'small ghost', 'aria-expanded': String(!R.slim), onclick: () => { R.slim = !R.slim; try { localStorage.setItem('es.refs.slim', R.slim ? '1' : ''); } catch {} drawTop(); } }, R.slim ? 'Show the summary' : 'Hide the summary'),
         X.act('Check sources now', async () => { const r = await X.api('/api/refs/check', { method: 'POST' }); X.toast(r.failed?.length ? r.failed[0] : `${r.checked} source${r.checked === 1 ? '' : 's'} read · ${r.added} new · ${r.gone} gone`, !!r.failed?.length); await load(); }, 'small'),
-        h('button', { class: 'small primary', onclick: () => openAdd() }, '+ Add a source'))),
+        h('button', { class: 'small', onclick: () => openAdd() }, '+ Add a source'),
+        h('button', { class: 'small primary rf-find', title: 'Search Pinterest, Instagram and Meta’s Ad Library, and your own references, in one place', onclick: () => X.openFind({ q: R.q }) }, 'Find references'))),
     h('div', { class: 'rf-mean' },
       h('div', { class: 'rf-tiles' },
         tile('direct', s.direct, 'build from as they are', d.uses.direct.line),
@@ -256,7 +273,7 @@ function closeModal() { if (!R.modal) return; window.removeEventListener('keydow
 const field = (h, label, el, hint) => h('label', { class: 'field' }, h('span', {}, label), el, hint ? h('span', { class: 'muted small' }, hint) : null);
 const brandSelect = (h, { any = false, pick = null } = {}) => h('select', {}, any ? h('option', { value: '' }, 'No brand') : null, R.X.brands().map((b) => h('option', { value: b.slug, selected: pick === b.slug }, b.name)));
 
-function openRemix(picked) {
+function openRemix(picked, blend = null) {
   const X = R.X, h = X.h, d = R.data;
   const usable = picked.filter((i) => i.use !== 'pending');
   if (!X.brands().length) return X.toast('Add a brand first: the remix is always for one of your brands.', true);
@@ -265,6 +282,9 @@ function openRemix(picked) {
   const name = h('input', { type: 'text', placeholder: 'What the email is about', value: usable.length === 1 ? `Remix · ${usable[0].title}`.slice(0, 80) : '' });
   const ask = h('textarea', { rows: '3', placeholder: 'Anything else, in your words: “hero like the second one, shorter, no reviews row”' });
   const copy = h('textarea', { rows: '4', placeholder: 'Paste the copy, or leave empty and the studio drafts it in the brand’s voice (marked “needs client OK”).' });
+  // two or more references: how much each one counts. The shares add up to 100; the highest leads.
+  const parts = usable.map((i) => ({ id: i.id, title: i.title, thumb: i.thumb, weight: blend?.weights?.[i.id], take: blend?.takes?.[i.id] || [] }));
+  const mix = usable.length > 1 ? blendControl(h, parts, d.takes || {}) : null;
   const asked = new Set(usable.flatMap((i) => i.patterns || []).filter((p) => d.patterns.includes(p)).slice(0, 3));
   const chips = h('div', { class: 'rf-chips' });
   const drawChips = () => X.put(chips, d.patterns.map((p) => h('button', { type: 'button', class: `rf-chip${asked.has(p) ? ' on' : ''}`, 'aria-pressed': String(asked.has(p)), onclick: () => { asked.has(p) ? asked.delete(p) : asked.add(p); drawChips(); } }, patternWire(h, p, 'rf-chip-wf'), p)));
@@ -272,13 +292,14 @@ function openRemix(picked) {
   modal(usable.length > 1 ? `Remix ${usable.length} references` : 'Remix a reference',
     base ? `Starts from the Figma frame of “${base.title}”${usable.length > 1 ? ' and takes patterns from the others' : ''}. Colours, fonts, logo, photos and copy always come from the brand you pick.` : 'None of these is a Figma frame, so the studio reads their pattern and rebuilds it from the brand’s own approved parts.',
     h('div', { class: 'rf-form' },
-      h('div', { class: 'rf-picked' }, usable.map((i) => h('div', { class: 'rf-prow' }, h('span', { class: 'rf-pthumb', style: i.thumb ? { backgroundImage: `url("${i.thumb}")` } : {} }), h('div', {}, h('div', { class: 'small' }, i.title), h('div', { class: 'muted small' }, `${i.sourceName} · ${d.uses[i.use].label}`))))),
+      mix ? h('div', { class: 'field' }, h('span', {}, 'The blend: how much each reference counts'), mix)
+        : h('div', { class: 'rf-picked' }, usable.map((i) => h('div', { class: 'rf-prow' }, h('span', { class: 'rf-pthumb', style: i.thumb ? { backgroundImage: `url("${i.thumb}")` } : {} }), h('div', {}, h('div', { class: 'small' }, i.title), h('div', { class: 'muted small' }, `${i.sourceName} · ${d.uses[i.use].label}`))))),
       field(h, 'For which brand', brand), field(h, 'Name of the email', name),
       h('div', { class: 'field' }, h('span', {}, 'Patterns to use'), chips, h('span', { class: 'muted small' }, 'Each pattern is built from that brand’s own approved row. If the brand has none, the studio says so and uses the closest.')),
       field(h, 'In your words (optional)', ask), field(h, 'Copy (optional)', copy)),
     [h('button', { class: 'ghost', onclick: closeModal }, 'Cancel'),
       X.act('Build the remix', async () => {
-        const r = await X.api('/api/refs/remix', { method: 'POST', body: { ids: usable.map((i) => i.id), brand: brand.value, name: name.value, patterns: [...asked], ask: ask.value, copy: copy.value } });
+        const r = await X.api('/api/refs/remix', { method: 'POST', body: { ids: usable.map((i) => i.id), brand: brand.value, name: name.value, patterns: [...asked], ask: ask.value, copy: copy.value, ...(mix ? blendBody(parts) : {}) } });
         closeModal();
         X.toast(`${r.message} Follow it in Studio.`);
       }, 'primary')]);

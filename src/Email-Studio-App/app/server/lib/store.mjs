@@ -117,7 +117,7 @@ export function saveReview(key, review) {
 
 // ---- connection tokens (studio/secrets, 0600, agents are denied reading it) --------------------------------
 const SECRETS = () => join(SECRETS_DIR, 'connections.json');
-export const TOOLS = ['asana', 'clickup', 'monday', 'figma', 'slack', 'klaviyo'];
+export const TOOLS = ['asana', 'clickup', 'monday', 'figma', 'slack', 'klaviyo', 'apify'];
 export function loadSecrets() {
   return readJson(SECRETS(), {});
 }

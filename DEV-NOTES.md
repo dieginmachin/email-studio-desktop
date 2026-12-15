@@ -107,6 +107,20 @@ ClickUp `pk_…`, Figma `figd_…`, `sk-ant-…`, Klaviyo `pk_…`/`sk_…`).
 - Stand-ins for tests and the demo: `build/mock-klaviyo.mjs` (`EMAIL_STUDIO_KLAVIYO_API`), next to the Asana and Slack
   ones. The real Klaviyo API has not been exercised from this repo: test with a real read-only key before a release.
 
+- `lib/find.mjs` + `gui/find.js` (1.2.4): Find references. Sources: the studio's own references, Pinterest's public
+  search endpoint (`/resource/BaseSearchResource/get/`, no sign-in, ~1 s; an unofficial endpoint, so a changed shape
+  shows a plain error), and Instagram hashtags + Meta Ad Library through Apify with the person's token (Settings →
+  Connections). Milled, Email Love and Meta's library refuse a plain fetch (403); they are reached as Pinterest pins.
+  Results are cached 1 hour in memory. `/find/img` proxies pictures from allow-listed hosts only. The Apify answers
+  were never seen live (account over its limit on 2026-12-10): check the two normalizers on the first real run.
+- `lib/blend.mjs` + `gui/blend.js` (1.2.4): shares that add up to 100; a share = rows out of 8 (largest remainder,
+  at least one row per non-zero share); highest leads and wins ties; 0% = look only. Goes into the remix brief
+  (`remixPlan` weights/takes) and into lead builds (`boardBlendNotes` in `prospectLine`).
+- `lib/shots.mjs` (1.2.4): the 12 standard product shots, `genPrompt` (base picture), `editPrompt` (placement in %
+  from boxes drawn over a reference), `runSheet` (steps for Claude in Chrome). Pictures come back through the
+  Downloads watch, tagged with shot + stage (base/edit). Lead boards only; client brands have no kit yet.
+- Self-test stand-in for Pinterest: `EMAIL_STUDIO_PINTEREST_API` (also `EMAIL_STUDIO_APIFY_API`).
+
 ## Release checklist
 
 1. Bump `src/Email-Studio-App/app/VERSION` and `CHANGELOG.txt`.

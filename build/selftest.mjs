@@ -481,7 +481,27 @@ try {
   start([join(BUILD, 'mock-asana.mjs'), String(mockPort)], {});
   start([join(BUILD, 'mock-slack.mjs'), String(mockPort + 1)], {});
   start([join(BUILD, 'mock-klaviyo.mjs'), String(mockPort + 2)], {});
-  start([join(APP, 'server', 'server.mjs'), '--no-open', '--port', String(port)], { EMAIL_STUDIO_DIR: studio, EMAIL_STUDIO_CLAUDE: join(BUILD, 'fake-claude.mjs'), EMAIL_STUDIO_KLAVIYO_API: `http://127.0.0.1:${mockPort + 2}/api`, EMAIL_STUDIO_ASANA_API: `http://127.0.0.1:${mockPort}`, EMAIL_STUDIO_SLACK_API: `http://127.0.0.1:${mockPort + 1}` });
+  // a stand-in for Pinterest's public search and its picture host (Find references)
+  const pinSeen = [];
+  {
+    const { createServer } = await import('node:http');
+    const pin = (id, title, w, h, extra = {}) => ({ id, type: 'pin', grid_title: title, link: `https://shop.example/${id}`, domain: 'shop.example', dominant_color: '#e8dccb', images: { '236x': { url: `http://127.0.0.1:${mockPort + 3}/img/${id}-s.jpg`, width: 236, height: Math.round((236 * h) / w) }, '474x': { url: `http://127.0.0.1:${mockPort + 3}/img/${id}-m.jpg`, width: 474, height: Math.round((474 * h) / w) }, '736x': { url: `http://127.0.0.1:${mockPort + 3}/img/${id}.jpg`, width: 736, height: Math.round((736 * h) / w) } }, ...extra });
+    createServer((req, res) => {
+      const u = new URL(req.url, 'http://x');
+      if (u.pathname.startsWith('/img/')) { res.writeHead(200, { 'content-type': 'image/jpeg' }); return res.end(Buffer.alloc(4000, u.pathname.length)); }
+      if (u.pathname === '/resource/BaseSearchResource/get/') {
+        const o = JSON.parse(u.searchParams.get('data')).options;
+        pinSeen.push(o);
+        if (/broken/.test(o.query)) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"resource_response":{}}'); }
+        const page2 = !!o.bookmarks;
+        const results = page2 ? [pin('1000000000004', 'Second page email', 600, 1800)] : [pin('1000000000001', 'A wide banner', 1200, 600), pin('1000000000002', 'Skincare welcome email', 600, 2400), pin('1000000000003', 'An advert', 600, 2000, { is_promoted: true })];
+        res.writeHead(200, { 'content-type': 'application/json' });
+        return res.end(JSON.stringify({ resource_response: { data: { results }, bookmark: page2 ? '-end-' : 'BOOK2' } }));
+      }
+      res.writeHead(404); res.end('{}');
+    }).listen(mockPort + 3, '127.0.0.1').unref();
+  }
+  start([join(APP, 'server', 'server.mjs'), '--no-open', '--port', String(port)], { EMAIL_STUDIO_DIR: studio, EMAIL_STUDIO_PINTEREST_API: `http://127.0.0.1:${mockPort + 3}`, EMAIL_STUDIO_CLAUDE: join(BUILD, 'fake-claude.mjs'), EMAIL_STUDIO_KLAVIYO_API: `http://127.0.0.1:${mockPort + 2}/api`, EMAIL_STUDIO_ASANA_API: `http://127.0.0.1:${mockPort}`, EMAIL_STUDIO_SLACK_API: `http://127.0.0.1:${mockPort + 1}` });
   const base = `http://localhost:${port}`;
   const call = async (path, method = 'GET', body) => {
     const r = await fetch(base + path, { method, headers: { 'content-type': 'application/json', 'x-studio': '1' }, body: body && JSON.stringify(body) });
@@ -973,6 +993,132 @@ try {
     // an email that was never built has no sources; a built one lists its rows
     const none = await call(`/api/emails/${ws}/nope-1/sources`);
     assert.equal(none.built, false);
+  });
+
+  await t('Blend: shares add up to 100, every share is a number of rows, the highest leads', async () => {
+    const { normalize, rowBudget, blendNotes } = await import(pathToFileURL(join(APP, 'server', 'lib', 'blend.mjs')).href);
+    const n = normalize([{ id: 'a', weight: 1 }, { id: 'b', weight: 1 }, { id: 'c', weight: 1 }]);
+    assert.deepEqual(n.map((p) => p.weight), [34, 33, 33]);
+    assert.deepEqual(normalize([{ id: 'a' }, { id: 'b' }]).map((p) => p.weight), [50, 50], 'no shares given means equal shares');
+    assert.deepEqual(normalize([{ id: 'a', weight: 20 }, { id: 'b', weight: 60, take: ['layout', 'nonsense'] }]).map((p) => [p.id, p.weight, p.take.join()]), [['b', 75, 'layout'], ['a', 25, '']]);
+    const rows = (w) => rowBudget(w.map((weight, i) => ({ id: `r${i}`, weight }))).map((p) => p.rows);
+    assert.deepEqual(rows([60, 25, 15]), [5, 2, 1]);
+    assert.deepEqual(rows([90, 5, 5]), [6, 1, 1], 'a small share still gets a row');
+    assert.deepEqual(rows([100, 0]), [8, 0], 'a share of 0 is look only');
+    const words = blendNotes([{ id: 'a', title: 'Glow welcome', weight: 70, take: ['layout'] }, { id: 'b', title: 'Aesop ad', weight: 30, take: ['colour'] }, { id: 'c', title: 'Mood', weight: 0 }]);
+    assert.match(words, /“Glow welcome” 70% · “Aesop ad” 30% · “Mood” 0%/);
+    assert.match(words, /look only/);
+    assert.match(words, /layout and row order/);
+    assert.equal(blendNotes([{ id: 'a', weight: 100 }]), '', 'one reference needs no blend');
+  });
+  await t('Product shots: twelve standard shots, a prompt for each, and an edit that places the product by the numbers', async () => {
+    const { STANDARD_SHOTS, genPrompt, editPrompt, kit, runSheet } = await import(pathToFileURL(join(APP, 'server', 'lib', 'shots.mjs')).href);
+    assert.equal(STANDARD_SHOTS.length, 12);
+    assert.equal(new Set(STANDARD_SHOTS.map((s) => s.id)).size, 12);
+    for (const s of STANDARD_SHOTS) assert.ok(s.name && s.group && s.ratio && s.use && s.scene, `${s.id}: complete`);
+    const card = { name: 'Luma Skin', website: 'https://luma.example/', colours: [{ value: '#c8a27a' }], products: [{ name: 'Barrier cream' }] };
+    const g = genPrompt(card, 'front', '');
+    assert.match(g, /Barrier cream/);
+    assert.match(g, /Luma Skin/);
+    assert.throws(() => editPrompt({ shot: 'front' }), /Draw the box/);
+    assert.throws(() => editPrompt({ shot: 'front', place: { x: 50, y: 20, w: 40, h: 60 }, space: { x: 10, y: 10, w: 50, h: 30 } }), /overlaps the product box/);
+    assert.ok(editPrompt({ shot: 'front', place: { x: 50, y: 20, w: 40, h: 60 }, space: { x: 10, y: 10, w: 41, h: 30 } }), 'boxes that only touch are fine');
+    const e = editPrompt({ shot: 'front', product: 'Barrier cream', place: { x: 55, y: 20, w: 35, h: 60 }, space: { x: 5, y: 10, w: 40, h: 30 }, background: 'warm sand', ref: 'Aesop ad' });
+    assert.match(e, /from 55% to 90% across/);
+    assert.match(e, /from 20% to 80% down/);
+    assert.match(e, /from 5% to 45% across/);
+    assert.match(e, /warm sand/);
+    const k = kit(card, [{ id: 'i1', file: 'a.png', shot: 'front' }, { id: 'i2', file: 'b.png', shot: 'front', stage: 'edit' }]);
+    assert.equal(k.have, 1);
+    assert.equal(k.missing.length, 11);
+    assert.deepEqual(k.shots[0].edits, ['i2']);
+    const sheet = runSheet(card, [{ id: 'i1', file: 'a.png', shot: 'front' }]);
+    assert.equal(sheet.count, 11);
+    assert.match(sheet.text, /in the browser \(not with your own image tools\)/);
+    assert.match(sheet.text, /stop and ask me to sign in/);
+  });
+  await t('Find references: a live wall from Pinterest, kept in References with its page, then remixed with a blend', async () => {
+    const setup = await call('/api/find/setup');
+    assert.ok(setup.takes.layout, 'what to take from a reference comes with the setup');
+    await assert.rejects(call('/api/find?q=a&source=pinterest'), /Type what you are looking for/);
+    await assert.rejects(call('/api/find?q=skincare&source=tiktok'), /not one the studio knows/);
+    await assert.rejects(call('/api/find?q=skincare&source=instagram'), /Apify token/);
+    await assert.rejects(call('/api/find?q=broken&source=pinterest&lens=any'), /shape the studio doesn’t know/);
+    const r = await call('/api/find?q=skincare+welcome&source=pinterest&lens=email');
+    assert.match(pinSeen.at(-1).query, /^skincare welcome .*email/i, 'the Emails lens adds its own words to the search');
+    assert.deepEqual(r.results.map((x) => x.title), ['Skincare welcome email', 'A wide banner'], 'adverts are left out and tall designs come first');
+    assert.equal(r.results[0].email, true, 'a pin whose own words say email is marked as an email');
+    assert.equal(r.results[1].email, false);
+    assert.equal(r.emails, 1, 'the wall is told how many are really emails');
+    assert.equal(r.results[0].page, 'https://www.pinterest.com/pin/1000000000002/');
+    assert.equal(r.next, 'BOOK2');
+    const seen = pinSeen.length;
+    assert.equal((await call('/api/find?q=skincare+welcome&source=pinterest&lens=email')).cached, true);
+    assert.equal(pinSeen.length, seen, 'the same search within the hour does not ask Pinterest again');
+    const more = await call('/api/find?q=skincare+welcome&source=pinterest&lens=email&more=BOOK2');
+    assert.equal(more.results[0].title, 'Second page email');
+    assert.equal(more.next, null);
+    assert.equal((await fetch(`${base}/find/img?u=${encodeURIComponent(r.results[0].img)}`)).status, 200);
+    assert.notEqual((await fetch(`${base}/find/img?u=${encodeURIComponent('https://example.com/a.jpg')}`)).status, 200, 'only pictures from the hosts the finder shows');
+    await assert.rejects(call('/api/find/keep', 'POST', { items: [] }), /Pick the pictures/);
+    const pick = r.results.map((x) => ({ ...x, lens: 'email', q: 'skincare welcome' }));
+    const kept = await call('/api/find/keep', 'POST', { items: pick });
+    assert.equal(kept.added.length, 2);
+    assert.equal((await call('/api/find/keep', 'POST', { items: pick })).added.length, 0, 'keeping the same picture twice adds nothing');
+    const d = await call('/api/refs');
+    const src = d.sources.find((x) => x.name === 'Found online');
+    const mine = d.items.filter((i) => i.source === src.id);
+    assert.equal(mine.length, 2);
+    assert.ok(mine.every((i) => i.use === 'inspiration' && /pinterest\.com\/pin\//.test(i.link)), 'each one is inspiration and links to its page');
+    const own = d.items.find((i) => i.sourceKind === 'library' && i.figma?.nodeId);
+    const [a, b] = kept.added;
+    const rm = await call('/api/refs/remix', 'POST', { ids: [a, b, own.id], brand: 'northwind-apparel', name: 'Blend remix', weights: { [a]: 60, [b]: 30, [own.id]: 10 }, takes: { [a]: ['layout'], [b]: ['colour'] } });
+    await idle();
+    const brief = JSON.parse(readFileSync(join(studio, 'brands', 'northwind-apparel', 'emails', rm.id, 'task.json'), 'utf8')).notes;
+    assert.match(brief, /Blend \(how much each reference counts\): “Skincare welcome email” 60% · “A wide banner” 30%/);
+    assert.match(brief, /is not a Figma frame, so the build starts from/);
+  });
+  await t('A lead board: found references with a share each, the shot kit, the placing edit and the run sheet', async () => {
+    const ws = (await call('/api/organize', 'POST', { action: 'create', name: 'Shot Leads', prospects: true })).created;
+    mkdirSync(join(studio, 'brands', ws, 'prospects'), { recursive: true });
+    writeFileSync(join(studio, 'brands', ws, 'prospects', 'luma-skin.json'), JSON.stringify({ slug: 'luma-skin', name: 'Luma Skin', website: 'https://luma-skin.example/', colours: [{ value: '#c8a27a' }], products: [{ name: 'Barrier cream', price: '$38' }] }));
+    const found = (await call('/api/find?q=skincare+welcome&source=pinterest&lens=email')).results.map((x) => ({ ...x, lens: 'email', q: 'skincare welcome' }));
+    const kept = await call('/api/find/keep', 'POST', { items: found, to: { ws, lead: 'luma-skin' } });
+    assert.equal(kept.board, true);
+    assert.equal(kept.items.length, 2);
+    let b = await call(`/api/inspo/${ws}/luma-skin`);
+    const refs = b.items.filter((x) => x.kind === 'emailref');
+    assert.equal(refs.length, 2, 'what the Emails lens found lands as email references');
+    assert.ok(refs.every((x) => !x.usable), 'found references are inspiration only');
+    assert.equal(b.blend.length, 0, 'no blend until shares are set');
+    await call(`/api/inspo/${ws}/luma-skin/${refs[0].id}`, 'PUT', { weight: 30 });
+    b = await call(`/api/inspo/${ws}/luma-skin/${refs[1].id}`, 'PUT', { weight: 90, take: ['layout'] });
+    assert.deepEqual(b.blend.map((p) => [p.id, p.weight]), [[refs[1].id, 75], [refs[0].id, 25]]);
+    // the shot kit: nothing yet, a picture named as a shot counts, its prompt carries the brand
+    assert.equal(b.kit.have, 0);
+    assert.equal(b.kit.total, 12);
+    const png = Buffer.alloc(3000, 9).toString('base64');
+    b = await call(`/api/inspo/${ws}/luma-skin`, 'POST', { items: [{ name: 'cream.png', title: 'Cream, front', kind: 'upload', data: png }] });
+    const up = b.items.find((x) => x.kind === 'upload');
+    b = await call(`/api/inspo/${ws}/luma-skin/${up.id}`, 'PUT', { shot: 'front' });
+    assert.equal(b.kit.have, 1);
+    assert.equal((await call(`/api/inspo/${ws}/luma-skin/${refs[0].id}`, 'PUT', { shot: 'front' })).kit.have, 1, 'a reference can never be a product shot');
+    assert.equal((await call('/api/shots/standard')).shots.length, 12);
+    const one = await call(`/api/inspo/${ws}/luma-skin/shots/angle`);
+    assert.match(one.prompt, /Barrier cream/);
+    assert.match(one.prompt, /Luma Skin/);
+    await assert.rejects(call(`/api/inspo/${ws}/luma-skin/shots/nope`, 'POST', { open: false }), /not on the standard list/);
+    // the placing edit, as a preview: nothing opens, nothing is watched
+    await assert.rejects(call(`/api/inspo/${ws}/luma-skin/shots/edit`, 'POST', { preview: true, base: 'i999', place: { x: 10, y: 10, w: 30, h: 30 } }), /Pick the picture to edit/);
+    await assert.rejects(call(`/api/inspo/${ws}/luma-skin/shots/edit`, 'POST', { preview: true, base: up.id }), /Draw the box/);
+    const ed = await call(`/api/inspo/${ws}/luma-skin/shots/edit`, 'POST', { preview: true, base: up.id, ref: refs[1].id, place: { x: 60, y: 25, w: 30, h: 50 }, space: { x: 6, y: 8, w: 44, h: 28 } });
+    assert.match(ed.prompt, /from 60% to 90% across/);
+    assert.match(ed.prompt, /from 25% to 75% down/);
+    assert.match(ed.prompt, /Barrier cream/);
+    assert.equal(ed.watch, undefined);
+    const sheet = await call(`/api/inspo/${ws}/luma-skin/shots/sheet`);
+    assert.equal(sheet.count, 11, 'the run sheet lists only the shots still missing');
+    assert.match(sheet.text, /Make 11 product shots for Luma Skin in Pomelli/);
   });
 
   await t('A site that blocks bots: the capture file becomes the card, the board and the guidelines; one doc per lead', async () => {
